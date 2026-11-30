@@ -11,6 +11,7 @@ import { isDestId, nodeById, NODES, type NodeDef, PIPE_DEFS, pipeById } from "@/
 import { type LayerKey, useFlowStore } from "@/lib/flow/store";
 import type { FlowState } from "@/lib/types/contract";
 import { PIPE_Y, pipeCurve } from "./Pipes";
+import { tr } from "@/lib/i18n";
 
 /**
  * A fixed overlay element that every label is portalled into. Without it drei's Html mounts into the canvas container
@@ -57,13 +58,13 @@ function NodeLabel({ n, state }: { n: NodeDef; state: FlowState }) {
     <Html position={n.labelPos ?? [n.pos[0], n.labelY, n.pos[1]]} center zIndexRange={[15, 0]} portal={portal}
           style={{ pointerEvents: "none" }}>
       <div data-flow-label={n.id} className="pointer-events-none select-none whitespace-nowrap rounded-md border border-[#cfe0f1] bg-white/95 px-2 py-1 text-[11.5px] leading-tight text-[#102b50] shadow-sm">
-        <div className="font-semibold">{n.label}</div>
+        <div className="font-semibold">{tr(n.label)}</div>
         <div className="flex items-center gap-1 text-[10.5px] text-[#475569]">
           {!n.modelled && <Info size={10} aria-hidden />}
-          <span>{n.modelled ? summary : "Illustrative"}</span>
+          <span>{n.modelled ? summary : tr("Illustrative")}</span>
           {status && tone && (
             <span className={`ml-1 inline-flex items-center gap-0.5 font-medium ${TONE_CLASS[tone]}`}>
-              <ToneIcon tone={tone} size={10} /> {status}
+              <ToneIcon tone={tone} size={10} /> {tr(status)}
             </span>
           )}
         </div>
@@ -81,7 +82,7 @@ function PipeTag({ id, state }: { id: string; state: FlowState }) {
     <Html position={[p.x, PIPE_Y + 1.15, p.z]} center zIndexRange={[12, 0]} portal={portal}
           style={{ pointerEvents: "none" }}>
       <div className="pointer-events-none select-none whitespace-nowrap rounded bg-[#0f2f57]/85 px-1.5 py-0.5 text-[10px] font-medium text-white">
-        {f.closed ? "Valve closed" : `${fmt(f.flow, 3)} m³/s`}
+        {f.closed ? tr("Valve closed") : `${fmt(f.flow, 3)} m³/s`}
       </div>
     </Html>
   );
@@ -112,15 +113,15 @@ export function HoverTip({ state }: { state: FlowState }) {
   if (hover.kind === "node") {
     const n = nodeById(hover.id)!;
     pos = [n.pos[0], n.labelY + 1.6, n.pos[1]];
-    title = n.label;
-    line = n.modelled ? nodeSummary(n.id, state) : "Illustrative · not modelled";
+    title = tr(n.label);
+    line = n.modelled ? nodeSummary(n.id, state) : tr("Illustrative · not modelled");
   } else {
     const def = pipeById(hover.id)!;
     const p = pipeCurve(def).getPointAt(0.5);
     const f = pipeFlow(def.id, state);
     pos = [p.x, PIPE_Y + 2, p.z];
-    title = def.label;
-    line = f.closed ? "Valve closed · no flow"
+    title = tr(def.label);
+    line = f.closed ? tr("Valve closed · no flow")
       : `${fmt(f.flow, 3)} m³/s · ${fmt(f.velocity, 2)} m/s${f.severity > 0 ? ` · leak ${fmt(f.leak, 3)} m³/s` : ""}`;
     if (!def.modelled) line = `${line} · illustrative`;
   }
@@ -129,7 +130,7 @@ export function HoverTip({ state }: { state: FlowState }) {
       <div role="tooltip" className="pointer-events-none whitespace-nowrap rounded-md bg-[#0f2f57] px-2 py-1 text-[11px] text-white shadow-lg">
         <div className="font-semibold">{title}</div>
         <div className="text-[10.5px] text-[#d6e6f7]">{line}</div>
-        <div className="text-[10px] text-[#9fc0e3]">Click for details</div>
+        <div className="text-[10px] text-[#9fc0e3]">{tr("Click for details")}</div>
       </div>
     </Html>
   );

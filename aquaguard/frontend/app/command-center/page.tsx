@@ -18,6 +18,7 @@ import { KpiDrawer, KpiGrid } from "./kpis";
 import { WeatherTrends } from "./trends";
 import { WaterRhythm } from "./water-rhythm";
 import { CommandWeatherProvider } from "./weather-history";
+import { tr } from "@/lib/i18n";
 
 export default function CommandCenter() {
   useVolumeUnit();
@@ -44,14 +45,14 @@ export default function CommandCenter() {
 
         {summary.error && <ErrorCard error={summary.error} onRetry={summary.retry} />}
         {!summary.data && !summary.error && (
-          <div className="grid grid-cols-[repeat(auto-fit,minmax(min(100%,200px),1fr))] gap-4" role="status" aria-label="Loading key figures">
+          <div className="grid grid-cols-[repeat(auto-fit,minmax(min(100%,200px),1fr))] gap-4" role="status" aria-label={tr("Loading key figures")}>
             {Array.from({ length: 5 }).map((_, i) => <Skeleton key={i} className="h-[150px] w-full" />)}
           </div>
         )}
         {summary.data && <KpiGrid data={summary.data.data} onOpen={(k) => setDrawer(k.key)} />}
 
         {summary.data ? <Insights items={summary.data.data.insights ?? []} /> : (
-          <div className="grid gap-4 sm:grid-cols-2 xl:grid-cols-3" role="status" aria-label="Loading key insights">
+          <div className="grid gap-4 sm:grid-cols-2 xl:grid-cols-3" role="status" aria-label={tr("Loading key insights")}>
             {Array.from({ length: 6 }).map((_, i) => <Skeleton key={i} className="h-48 w-full" />)}
           </div>
         )}

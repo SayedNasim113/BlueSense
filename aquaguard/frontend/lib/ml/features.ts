@@ -1,3 +1,4 @@
+import { tr } from "@/lib/i18n";
 /**
  * Readable names for the model's input features (ml/features.py). Used by the Prediction Lab input viewer, which
  * shows the exact values stored with each prediction (predictions_v2.input_snapshot).
@@ -10,29 +11,29 @@ const VAR: Record<string, [string, string]> = {
 };
 
 function ago(k: number): string {
-  return k === 0 ? "issue month" : `${k} month${k === 1 ? "" : "s"} before`;
+  return k === 0 ? tr("issue month") : k === 1 ? tr("1 month before") : tr("{n} months before", { n: k });
 }
 
 export interface FeatureInfo {
   label: string;
   unit: string;
-  group: "Recent months" | "Rolling means" | "Anomalies" | "Target month" | "Other";
+  group: string;
 }
 
 export function featureInfo(name: string): FeatureInfo {
   let m = /^(d|p|et0|tmean)_lag(\d+)$/.exec(name);
-  if (m) return { label: `${VAR[m[1]][0]} · ${ago(Number(m[2]))}`, unit: VAR[m[1]][1], group: "Recent months" };
+  if (m) return { label: `${tr(VAR[m[1]][0])} · ${ago(Number(m[2]))}`, unit: VAR[m[1]][1], group: "Recent months" };
   m = /^(d|p)_roll(\d+)$/.exec(name);
-  if (m) return { label: `${VAR[m[1]][0]} · ${m[2]}-month mean`, unit: VAR[m[1]][1], group: "Rolling means" };
+  if (m) return { label: `${tr(VAR[m[1]][0])} · ${tr("{n}-month mean", { n: m[2] })}`, unit: VAR[m[1]][1], group: "Rolling means" };
   m = /^d_anom_lag(\d+)$/.exec(name);
-  if (m) return { label: `P − ET0 anomaly vs training normal · ${ago(Number(m[1]))}`, unit: "mm", group: "Anomalies" };
+  if (m) return { label: `${tr("P − ET0 anomaly vs training normal")} · ${ago(Number(m[1]))}`, unit: "mm", group: "Anomalies" };
   switch (name) {
-    case "sm_lag0": return { label: "Soil moisture (ERA5-Land model) · issue month", unit: "m³/m³", group: "Recent months" };
-    case "target_month_sin": return { label: "Target month (sine of season)", unit: "", group: "Target month" };
-    case "target_month_cos": return { label: "Target month (cosine of season)", unit: "", group: "Target month" };
-    case "clim_d_target": return { label: "Training-period normal P − ET0 for the target month", unit: "mm", group: "Target month" };
-    case "clim_sd_target": return { label: "Training-period spread (SD) for the target month", unit: "mm", group: "Target month" };
-    case "division_id": return { label: "Division index", unit: "", group: "Other" };
+    case "sm_lag0": return { label: tr("Soil moisture (ERA5-Land model) · issue month"), unit: "m³/m³", group: "Recent months" };
+    case "target_month_sin": return { label: tr("Target month (sine of season)"), unit: "", group: "Target month" };
+    case "target_month_cos": return { label: tr("Target month (cosine of season)"), unit: "", group: "Target month" };
+    case "clim_d_target": return { label: tr("Training-period normal P − ET0 for the target month"), unit: "mm", group: "Target month" };
+    case "clim_sd_target": return { label: tr("Training-period spread (SD) for the target month"), unit: "mm", group: "Target month" };
+    case "division_id": return { label: tr("Division index"), unit: "", group: "Other" };
     default: return { label: name, unit: "", group: "Other" };
   }
 }

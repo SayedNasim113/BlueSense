@@ -3,6 +3,7 @@ import { riskColor } from "@/lib/format";
 import type { RiskClass } from "@/lib/types/contract";
 import { MeasureText } from "./MeasureView";
 import { ProvenanceBadge } from "./Provenance";
+import { tr } from "@/lib/i18n";
 
 /** Risk label with colour swatch + icon + text (never colour alone). */
 export function RiskPill({ label, level }: { label: string; level: number }) {
@@ -11,7 +12,7 @@ export function RiskPill({ label, level }: { label: string; level: number }) {
     <span className="inline-flex items-center gap-1.5 rounded-full border border-border bg-white px-2 py-0.5 text-[12.5px] font-medium">
       <span className="h-2.5 w-2.5 rounded-full" style={{ background: riskColor(level) }} aria-hidden />
       <Icon size={13} aria-hidden className="text-muted" />
-      {label}
+      {tr(label)}
     </span>
   );
 }
@@ -19,7 +20,7 @@ export function RiskPill({ label, level }: { label: string; level: number }) {
 export function RiskRule({ risk }: { risk: RiskClass }) {
   return (
     <details className="text-[12.5px] text-muted">
-      <summary className="cursor-pointer select-none text-primary">How this class was set</summary>
+      <summary className="cursor-pointer select-none text-primary">{tr("How this class was set")}</summary>
       <p className="mt-1 leading-relaxed">{risk.rule.rule}</p>
       <ul className="mt-1 space-y-0.5">
         {Object.entries(risk.rule.inputs).map(([k, m]) => (
@@ -28,8 +29,7 @@ export function RiskRule({ risk }: { risk: RiskClass }) {
           </li>
         ))}
       </ul>
-      <div className="mt-1">
-        Classification: <ProvenanceBadge p={risk.provenance} small />
+      <div className="mt-1">{tr("Classification:")} <ProvenanceBadge p={risk.provenance} small />
       </div>
     </details>
   );
@@ -37,8 +37,8 @@ export function RiskRule({ risk }: { risk: RiskClass }) {
 
 export function RiskLegend() {
   return (
-    <div className="flex flex-wrap gap-1.5" aria-label="Risk legend">
-      {["Low", "Low-medium", "Medium-high", "High", "Extremely high"].map((l, i) => (
+    <div className="flex flex-wrap gap-1.5" aria-label={tr("Risk legend")}>
+      {[tr("Low"), tr("Low-medium"), tr("Medium-high"), tr("High"), tr("Extremely high")].map((l, i) => (
         <RiskPill key={l} label={l} level={i} />
       ))}
     </div>

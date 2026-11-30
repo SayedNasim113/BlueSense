@@ -8,6 +8,7 @@
 import { X } from "lucide-react";
 import { type ReactNode, type RefObject, useEffect, useId, useRef } from "react";
 import { createPortal } from "react-dom";
+import { tr } from "@/lib/i18n";
 
 const FOCUSABLE = 'a[href],button:not([disabled]),input:not([disabled]),select:not([disabled]),textarea:not([disabled]),[tabindex]:not([tabindex="-1"])';
 
@@ -83,7 +84,7 @@ export function Modal({ open, onClose, title, description, children, footer, siz
             <h2 id={titleId} className="text-[16px] font-semibold text-ink">{title}</h2>
             {description && <p id={descId} className="mt-1 text-[13px] text-muted">{description}</p>}
           </div>
-          <button onClick={onClose} aria-label="Close" className="rounded-md p-1.5 text-muted transition hover:bg-light hover:text-ink">
+          <button onClick={onClose} aria-label={tr("Close")} className="rounded-md p-1.5 text-muted transition hover:bg-light hover:text-ink">
             <X size={18} aria-hidden />
           </button>
         </div>
@@ -116,7 +117,7 @@ export function DetailDrawer({ open, onClose, title, subtitle, children }: {
             <h2 id={titleId} className="text-[16px] font-semibold text-ink">{title}</h2>
             {subtitle && <p className="mt-0.5 text-[13px] text-muted">{subtitle}</p>}
           </div>
-          <button onClick={onClose} aria-label="Close details" className="rounded-md p-1.5 text-muted transition hover:bg-light hover:text-ink">
+          <button onClick={onClose} aria-label={tr("Close details")} className="rounded-md p-1.5 text-muted transition hover:bg-light hover:text-ink">
             <X size={18} aria-hidden />
           </button>
         </div>
@@ -127,7 +128,7 @@ export function DetailDrawer({ open, onClose, title, subtitle, children }: {
   );
 }
 
-export function ConfirmDialog({ open, title, message, confirmLabel = "Confirm", cancelLabel = "Cancel", tone = "primary",
+export function ConfirmDialog({ open, title, message, confirmLabel = tr("Confirm"), cancelLabel = tr("Cancel"), tone = "primary",
                                 onConfirm, onCancel }: {
   open: boolean;
   title: string;

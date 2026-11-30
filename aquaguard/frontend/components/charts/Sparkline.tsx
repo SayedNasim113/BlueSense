@@ -5,6 +5,7 @@ import { useState } from "react";
 import type { Series } from "@/lib/types/contract";
 import { DataTable } from "./Plot";
 import { NEUTRAL, SERIES } from "./theme";
+import { tr } from "@/lib/i18n";
 
 export function Sparkline({ series, height = 56 }: { series: Series; height?: number }) {
   const [asTable, setAsTable] = useState(false);
@@ -17,11 +18,11 @@ export function Sparkline({ series, height = 56 }: { series: Series; height?: nu
   return (
     <div>
       {asTable ? (
-        <DataTable caption={series.label} head={["Month", `Anomaly (${unit})`]} maxHeight={220}
+        <DataTable caption={tr(series.label)} head={[tr("Month"), `Anomaly (${unit})`]} maxHeight={220}
                    rows={series.points.map((p) => [p.t, p.v.value === null ? null : Math.round(p.v.value * 10) / 10])} />
       ) : (
         <svg viewBox={`0 0 ${w} ${height}`} width="100%" height={height} role="img"
-             aria-label={`${series.label}, ${vals.length} months${vals.length ? ` from ${series.points[0].t} to ${series.points.at(-1)!.t}` : ""}`}>
+             aria-label={vals.length ? tr("{label}, {n} months from {from} to {to}", { label: tr(series.label), n: vals.length, from: series.points[0].t, to: series.points.at(-1)!.t }) : tr("{label}, {n} months", { label: tr(series.label), n: 0 })}>
           <line x1={0} x2={w} y1={mid} y2={mid} stroke={NEUTRAL.axis} strokeWidth={1} />
           {series.points.map((p, i) => {
             const v = p.v.value;
@@ -39,7 +40,7 @@ export function Sparkline({ series, height = 56 }: { series: Series; height?: nu
       <div className="mt-1 flex justify-end">
         <button type="button" onClick={() => setAsTable((v) => !v)} aria-pressed={asTable}
                 className="rounded-md px-2 py-0.5 text-[12px] font-medium text-muted transition hover:bg-light hover:text-ink">
-          {asTable ? "View as chart" : "View as table"}
+          {asTable ? tr("View as chart") : tr("View as table")}
         </button>
       </div>
     </div>

@@ -2,6 +2,7 @@
 /** Toasts: `toast("message", "success")` from anywhere; rendered by <Toaster/> in a polite live region. */
 import { AlertTriangle, CheckCircle2, Info, X } from "lucide-react";
 import { create } from "zustand";
+import { tr } from "@/lib/i18n";
 
 type Tone = "info" | "success" | "error";
 interface ToastItem {
@@ -37,7 +38,7 @@ export function Toaster() {
           <div key={t.id} className="glass animate-fade-in pointer-events-auto flex items-start gap-2.5 p-3 text-[13px] text-ink">
             <Icon size={17} className={`mt-0.5 shrink-0 ${TONE[t.tone]}`} aria-hidden />
             <span className="flex-1 leading-relaxed">{t.message}</span>
-            <button onClick={() => dismiss(t.id)} aria-label="Dismiss notification" className="rounded p-0.5 text-muted transition hover:bg-light hover:text-ink">
+            <button onClick={() => dismiss(t.id)} aria-label={tr("Dismiss notification")} className="rounded p-0.5 text-muted transition hover:bg-light hover:text-ink">
               <X size={14} aria-hidden />
             </button>
           </div>

@@ -1,4 +1,5 @@
 import type { ReactNode } from "react";
+import { tr } from "@/lib/i18n";
 
 export function Card({ title, subtitle, actions, children, className = "", id }: {
   title?: ReactNode;
@@ -70,7 +71,7 @@ export function Segmented<T extends string | number>({ value, options, onChange,
           onClick={() => onChange(o.value)}
           className={`rounded-md px-2.5 py-1 text-[12.5px] font-medium transition ${o.value === value ? "bg-primary text-white" : "text-muted hover:text-ink"}`}
         >
-          {o.label}
+          {tr(o.label)}
         </button>
       ))}
     </div>

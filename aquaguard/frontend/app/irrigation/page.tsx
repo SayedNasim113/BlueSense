@@ -20,6 +20,7 @@ import { fmtMeasure } from "@/lib/format";
 import { useAppStore } from "@/lib/store";
 import { useVolumeUnit } from "@/lib/store/hooks";
 import type { IrrigationRequest, IrrigationResponse } from "@/lib/types/contract";
+import { tr } from "@/lib/i18n";
 
 const BangladeshMap = dynamic(() => import("@/components/maps/BangladeshMap").then((m) => m.BangladeshMap), { ssr: false, loading: () => <Skeleton className="h-[220px] w-full" /> });
 const EMPTY: GeoJSON.FeatureCollection = { type: "FeatureCollection", features: [] };
@@ -36,11 +37,11 @@ const field = "w-full rounded-lg border bg-white px-2.5 py-1.5 text-[13px]";
 
 function Why({ r }: { r: IrrigationResponse }) {
   return (
-    <Card title="Why this estimate" className="flex flex-1 flex-col">
+    <Card title={tr("Why this estimate")} className="flex flex-1 flex-col">
       <ul className="flex flex-1 flex-col divide-y divide-border">
         {(r.why ?? []).map((w) => (
           <li key={w.label} className="flex min-w-0 flex-1 flex-col justify-center gap-1 py-3">
-            <p className="text-[13px] font-medium text-ink">{w.label}</p>
+            <p className="text-[13px] font-medium text-ink">{tr(w.label)}</p>
             <p className="text-[13px] text-ink">{w.value}</p>
           </li>
         ))}
@@ -52,11 +53,11 @@ function Why({ r }: { r: IrrigationResponse }) {
 function Conditions({ r }: { r: IrrigationResponse }) {
   if (!r.context?.length) return null;
   return (
-    <Card title="Recent conditions" subtitle="Context for the advice; it does not change the FAO-56 calculation">
+    <Card title={tr("Recent conditions")} subtitle={tr("Context for the advice; it does not change the FAO-56 calculation")}>
       <ul className="space-y-2">
         {r.context.map((c) => (
           <li key={c.label} className="flex flex-wrap items-start justify-between gap-2">
-            <span className="text-[13px]"><span className="text-muted">{c.label}: </span><span className="font-medium text-ink">{c.value}</span></span>
+            <span className="text-[13px]"><span className="text-muted">{tr(c.label)}: </span><span className="font-medium text-ink">{c.value}</span></span>
           </li>
         ))}
       </ul>
@@ -69,44 +70,47 @@ function Outputs({ r }: { r: IrrigationResponse }) {
   return (
     <div className="flex flex-1 flex-col gap-5">
       <div className="grid grid-cols-1 gap-3 sm:grid-cols-2 xl:grid-cols-4">
-        <KpiCard badge={false} label={`Gross need · next ${days} days`} m={r.grossRequirementMm} icon={<Droplet size={16} />}
-                 hint={<span>{fmtMeasure(r.grossRequirementM3)} · net {fmtMeasure(r.netRequirementMm)}</span>} />
-        <KpiCard badge={false} label="Crop water use ETc (mean per day)" m={r.etc} icon={<Gauge size={16} />} hint={<span>ET0 {fmtMeasure(r.et0)} × Kc {fmtMeasure(r.kc, { digits: 2 })}</span>} />
-        <KpiCard badge={false} label="Next irrigation" icon={<CalendarClock size={16} />} m={r.interval}
-          hint={<span>{fmtMeasure(r.perIrrigationGrossMm)} gross per irrigation ({fmtMeasure(r.perIrrigationGrossM3)})</span>}>
-          <div className="text-[22px] font-semibold">{r.nextIrrigationDate ?? "Not within the window"}</div>
-          <div className="text-[12.5px] text-muted">interval ≈ {fmtMeasure(r.interval)}</div>
+        <KpiCard badge={false} label={tr("Gross need · next {n} days", { n: days })} m={r.grossRequirementMm} icon={<Droplet size={16} />}
+                 hint={<span>{fmtMeasure(r.grossRequirementM3)} · {tr("net")} {fmtMeasure(r.netRequirementMm)}</span>} />
+        <KpiCard badge={false} label={tr("Crop water use ETc (mean per day)")} m={r.etc} icon={<Gauge size={16} />} hint={<span>ET0 {fmtMeasure(r.et0)} × Kc {fmtMeasure(r.kc, { digits: 2 })}</span>} />
+        <KpiCard badge={false} label={tr("Next irrigation")} icon={<CalendarClock size={16} />} m={r.interval}
+          hint={<span>{fmtMeasure(r.perIrrigationGrossMm)} {tr("gross per irrigation")} ({fmtMeasure(r.perIrrigationGrossM3)})</span>}>
+          <div className="text-[22px] font-semibold">{r.nextIrrigationDate ?? tr("Not within the window")}</div>
+          <div className="text-[12.5px] text-muted">{tr("interval ≈")} {fmtMeasure(r.interval)}</div>
         </KpiCard>
-        <KpiCard label="Crop stage" icon={<Sprout size={16} />} hint={<span>{r.daysSincePlanting} days since planting</span>}>
-          <div className="text-[22px] font-semibold capitalize" data-testid="crop-stage">{r.stage}</div>
-          <div className="text-[12.5px] text-muted">Kc today {fmtMeasure(r.kc, { digits: 2 })}</div>
+        <KpiCard label={tr("Crop stage")} icon={<Sprout size={16} />} hint={<span>{tr("{n} days since planting", { n: r.daysSincePlanting })}</span>}>
+          <div className="text-[22px] font-semibold capitalize" data-testid="crop-stage">{tr(r.stage)}</div>
+          <div className="text-[12.5px] text-muted">{tr("Kc today")} {fmtMeasure(r.kc, { digits: 2 })}</div>
         </KpiCard>
       </div>
-      <Card title="Recommendations">
+      <Card title={tr("Recommendations")}>
         <ul className="list-disc space-y-1 pl-5 text-[13.5px]">{r.recommendations.map((x) => <li key={x}>{x}</li>)}</ul>
       </Card>
         <div className="space-y-5">
           <Conditions r={r} />
           {r.daily.length > 0 && (
-            <Card title="Root-zone depletion" subtitle="Irrigate when depletion reaches the trigger (RAW, or the AWD ponding depth for rice)">
-              <Plot filename="irrigation-depletion" ariaLabel="Daily root-zone depletion versus irrigation trigger" height={240} tableKeyLabel="Date"
+            <Card title={tr("Root-zone depletion")} subtitle={tr("Irrigate when depletion reaches the trigger (RAW, or the AWD ponding depth for rice)")}>
+              <Plot filename="irrigation-depletion" ariaLabel={tr("Daily root-zone depletion versus irrigation trigger")} height={240} tableKeyLabel={tr("Date")}
                 data={[
-                  { type: "scatter", mode: "lines+markers", name: "Depletion", x: r.daily.map((d) => d.date), y: r.daily.map((d) => d.depletion_mm), line: { color: SERIES[0], width: 2 }, marker: { size: 8 }, hovertemplate: "%{x}: %{y:.1f} mm<extra></extra>" },
-                  { type: "scatter", mode: "lines", name: "Irrigation trigger", x: r.daily.map((d) => d.date), y: r.daily.map(() => r.trigger.value), line: { color: NEUTRAL.reference, width: 2, dash: "dash" }, hovertemplate: "%{y:.0f} mm<extra></extra>" },
+                  { type: "scatter", mode: "lines+markers", name: tr("Depletion"), x: r.daily.map((d) => d.date), y: r.daily.map((d) => d.depletion_mm), line: { color: SERIES[0], width: 2 }, marker: { size: 8 }, hovertemplate: "%{x}: %{y:.1f} mm<extra></extra>" },
+                  { type: "scatter", mode: "lines", name: tr("Irrigation trigger"), x: r.daily.map((d) => d.date), y: r.daily.map(() => r.trigger.value), line: { color: NEUTRAL.reference, width: 2, dash: "dash" }, hovertemplate: "%{y:.0f} mm<extra></extra>" },
                 ]}
-                layout={baseLayout({ yaxis: { ...(baseLayout().yaxis as object), title: axisTitle("Depletion (mm)") } })} />
+                layout={baseLayout({ yaxis: { ...(baseLayout().yaxis as object), title: axisTitle(tr("Depletion (mm)")) },
+                  // daily data: one tick per day; a short series (e.g. a single day) gets a readable +-12 h window
+                  xaxis: { ...(baseLayout().xaxis as object), type: "date", tickformat: "%d %b", dtick: 86400000,
+                           ...(r.daily.length <= 3 ? { range: [shiftHours(String(r.daily[0].date), -12), shiftHours(String(r.daily[r.daily.length - 1].date), 12)] } : {}) } })} />
             </Card>
           )}
         </div>
-      <Card title="Water balance details" subtitle={`${r.cropLabel} · ${r.location.name} · ${r.period}`}
+      <Card title={tr("Water balance details")} subtitle={`${tr(r.cropLabel)} · ${tr(String(r.location.name ?? ""))} · ${r.period}`}
             className="flex flex-1 flex-col">
         <dl className="grid flex-1 auto-rows-fr gap-x-6 gap-y-1.5 text-[13px] sm:grid-cols-2">
           {([
-            ["Reference ET0 (mean)", r.et0], ["Crop coefficient Kc (today)", r.kc], ["Crop ET (ETc = Kc × ET0, mean)", r.etc],
-            ["Forecast rainfall (window)", r.rainfall], ["Effective rainfall (USDA-SCS)", r.effectiveRainfall], ["Rice land prep + percolation", r.riceExtra],
-            ["Net irrigation requirement", r.netRequirementMm], ["Gross irrigation requirement", r.grossRequirementMm],
-            ["Total available water TAW", r.taw], ["Readily available water RAW", r.raw], ["Starting depletion", r.startDepletion],
-            ["Model soil moisture (3–9 cm)", r.soilMoisture],
+            [tr("Reference ET0 (mean)"), r.et0], [tr("Crop coefficient Kc (today)"), r.kc], [tr("Crop ET (ETc = Kc × ET0, mean)"), r.etc],
+            [tr("Forecast rainfall (window)"), r.rainfall], [tr("Effective rainfall (USDA-SCS)"), r.effectiveRainfall], [tr("Rice land prep + percolation"), r.riceExtra],
+            [tr("Net irrigation requirement"), r.netRequirementMm], [tr("Gross irrigation requirement"), r.grossRequirementMm],
+            [tr("Total available water TAW"), r.taw], [tr("Readily available water RAW"), r.raw], [tr("Starting depletion"), r.startDepletion],
+            [tr("Model soil moisture (3–9 cm)"), r.soilMoisture],
           ] as const).map(([label, m]) => (
             <div key={label} className="flex flex-wrap items-center justify-between gap-2 border-b border-border/60 pb-1">
               <dt className="text-muted">{label}</dt><dd><MeasureText m={m} /></dd>
@@ -116,6 +120,11 @@ function Outputs({ r }: { r: IrrigationResponse }) {
       </Card>
     </div>
   );
+}
+
+/** An ISO date shifted by some hours, for a readable axis window around daily points (presentation only). */
+function shiftHours(date: string, hours: number): string {
+  return new Date(Date.parse(date) + hours * 3_600_000).toISOString().slice(0, 19);
 }
 
 export default function Irrigation() {
@@ -162,18 +171,18 @@ export default function Irrigation() {
 
       <div className="grid grid-cols-1 gap-5 lg:grid-cols-[340px_minmax(0,1fr)]">
         <div className="flex min-w-0 flex-col gap-4">
-          <Card title="Inputs" className="shrink-0">
+          <Card title={tr("Inputs")} className="shrink-0">
             <form className="space-y-3 text-[13px]" onSubmit={(e) => { e.preventDefault(); run(); }}>
-              <label className="block"><span className="mb-1 block font-medium">Crop</span>
-                <select className={field} value={form.crop} onChange={(e) => setForm({ ...form, crop: e.target.value })}>{CROPS.map((c) => <option key={c.value} value={c.value}>{c.label}</option>)}</select>
+              <label className="block"><span className="mb-1 block font-medium">{tr("Crop")}</span>
+                <select className={field} value={form.crop} onChange={(e) => setForm({ ...form, crop: e.target.value })}>{CROPS.map((c) => <option key={c.value} value={c.value}>{tr(c.label)}</option>)}</select>
               </label>
-              <label className="block"><span className="mb-1 block font-medium">Division (weather point)</span>
+              <label className="block"><span className="mb-1 block font-medium">{tr("Division (weather point)")}</span>
                 <select className={field} value={form.region ?? ""} onChange={(e) => setRegion(e.target.value)}>
-                  {regions.data?.divisions.map((d) => <option key={d.id} value={d.id}>{d.name}</option>)}
+                  {regions.data?.divisions.map((d) => <option key={d.id} value={d.id}>{tr(d.name)}</option>)}
                 </select>
               </label>
               <div>
-                <span className="mb-1 block text-[12px] text-muted">…or click a division on the map</span>
+                <span className="mb-1 block text-[12px] text-muted">{tr("…or click a division on the map")}</span>
                 {geo.data ? (
                   <BangladeshMap divisions={geo.data} districts={EMPTY} values={{}}
                     colors={Object.fromEntries((regions.data?.divisions ?? []).map((d) => [d.id, d.id === form.region ? "#9CC5EE" : "#EAF5FF"]))}
@@ -181,45 +190,45 @@ export default function Irrigation() {
                     selected={form.region ?? undefined} onSelect={setRegion} />
                 ) : <Skeleton className="h-[220px] w-full" />}
               </div>
-              <label className="block"><span className="mb-1 block font-medium">Soil type</span>
-                <select className={field} value={form.soil} onChange={(e) => setForm({ ...form, soil: e.target.value })}>{SOILS.map(([v, l]) => <option key={v} value={v}>{l}</option>)}</select>
+              <label className="block"><span className="mb-1 block font-medium">{tr("Soil type")}</span>
+                <select className={field} value={form.soil} onChange={(e) => setForm({ ...form, soil: e.target.value })}>{SOILS.map(([v, l]) => <option key={v} value={v}>{tr(l)}</option>)}</select>
               </label>
               <fieldset>
-                <legend className="mb-1 font-medium">Planting</legend>
+                <legend className="mb-1 font-medium">{tr("Planting")}</legend>
                 <div className="flex flex-wrap gap-3 text-[12.5px]">
                   {(["default", "date", "stage"] as const).map((m) => (
-                    <label key={m} className="flex items-center gap-1"><input type="radio" name="dateMode" checked={dateMode === m} onChange={() => setDateMode(m)} />{{ default: "Typical date", date: "Sowing/transplanting date", stage: "Growth stage" }[m]}</label>
+                    <label key={m} className="flex items-center gap-1"><input type="radio" name="dateMode" checked={dateMode === m} onChange={() => setDateMode(m)} />{{ default: tr("Typical date"), date: tr("Sowing/transplanting date"), stage: tr("Growth stage") }[m]}</label>
                   ))}
                 </div>
-                {dateMode === "date" && <input type="date" aria-label="Planting date" className={`${field} mt-2`} value={form.plantingDate ?? ""} onChange={(e) => setForm({ ...form, plantingDate: e.target.value || null })} />}
+                {dateMode === "date" && <input type="date" aria-label={tr("Planting date")} className={`${field} mt-2`} value={form.plantingDate ?? ""} onChange={(e) => setForm({ ...form, plantingDate: e.target.value || null })} />}
                 {dateMode === "stage" && (
-                  <select aria-label="Growth stage" className={`${field} mt-2`} value={form.stage ?? "initial"} onChange={(e) => setForm({ ...form, stage: e.target.value as IrrigationRequest["stage"] })}>
-                    {["initial", "development", "mid-season", "late season"].map((s) => <option key={s} value={s}>{s}</option>)}
+                  <select aria-label={tr("Growth stage")} className={`${field} mt-2`} value={form.stage ?? "initial"} onChange={(e) => setForm({ ...form, stage: e.target.value as IrrigationRequest["stage"] })}>
+                    {["initial", "development", "mid-season", "late season"].map((s) => <option key={s} value={s}>{tr(s)}</option>)}
                   </select>
                 )}
               </fieldset>
-              <label className="block"><span className="mb-1 block font-medium">Area (ha)</span>
+              <label className="block"><span className="mb-1 block font-medium">{tr("Area (ha)")}</span>
                 <input type="number" min={0.01} step={0.01} className={field} value={form.areaHa} onChange={(e) => setForm({ ...form, areaHa: Math.max(0.01, Number(e.target.value) || 0.01) })} />
               </label>
               <details>
-                <summary className="cursor-pointer text-primary">Optional overrides (results become a scenario)</summary>
+                <summary className="cursor-pointer text-primary">{tr("Optional overrides (results become a scenario)")}</summary>
                 <div className="mt-2 space-y-2">
-                  <label className="block"><span className="mb-1 block">Irrigation efficiency (default 0.78)</span>
+                  <label className="block"><span className="mb-1 block">{tr("Irrigation efficiency (default 0.78)")}</span>
                     <input type="number" min={0.3} max={0.95} step={0.01} className={field} value={form.efficiency ?? ""} placeholder="0.78" onChange={(e) => setForm({ ...form, efficiency: e.target.value ? Number(e.target.value) : null })} /></label>
-                  <label className="block"><span className="mb-1 block">Temperature change (°C, scales ET0)</span>
+                  <label className="block"><span className="mb-1 block">{tr("Temperature change (°C, scales ET0)")}</span>
                     <input type="number" min={-5} max={5} step={0.1} className={field} value={form.temperatureOverrideC ?? ""} placeholder="0" onChange={(e) => setForm({ ...form, temperatureOverrideC: e.target.value ? Number(e.target.value) : null })} /></label>
-                  <label className="block"><span className="mb-1 block">Rainfall over the forecast window (mm)</span>
-                    <input type="number" min={0} max={2000} step={1} className={field} value={form.rainfallOverrideMm ?? ""} placeholder="forecast" onChange={(e) => setForm({ ...form, rainfallOverrideMm: e.target.value ? Number(e.target.value) : null })} /></label>
+                  <label className="block"><span className="mb-1 block">{tr("Rainfall over the forecast window (mm)")}</span>
+                    <input type="number" min={0} max={2000} step={1} className={field} value={form.rainfallOverrideMm ?? ""} placeholder={tr("forecast")} onChange={(e) => setForm({ ...form, rainfallOverrideMm: e.target.value ? Number(e.target.value) : null })} /></label>
                 </div>
               </details>
-              <Button type="submit" disabled={busy} className="w-full justify-center">{busy ? "Estimating…" : "Estimate now"}</Button>
+              <Button type="submit" disabled={busy} className="w-full justify-center">{busy ? tr("Estimating…") : tr("Estimate now")}</Button>
             </form>
           </Card>
           {res && <Why r={res} />}
         </div>
         <div className="flex min-w-0 flex-col gap-4" aria-live="polite" aria-busy={busy}>
           {err && <ErrorCard error={err} onRetry={run} />}
-          {!res && !err && <LoadingCard rows={3} label="Estimating irrigation" />}
+          {!res && !err && <LoadingCard rows={3} label={tr("Estimating irrigation")} />}
           {res && <Outputs r={res} />}
         </div>
       </div>

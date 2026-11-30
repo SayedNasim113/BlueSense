@@ -23,6 +23,7 @@ import { useAppStore } from "@/lib/store";
 import { useVolumeUnit } from "@/lib/store/hooks";
 import { describeScenario, isBaseline, scenarioQuery } from "@/lib/store/scenario";
 import type { BudgetHistory, BudgetNode, BudgetResponse, BudgetState, Meta, NationalBudget, OptimizeResponse } from "@/lib/types/contract";
+import { tr } from "@/lib/i18n";
 
 type View = "national" | "model";
 const VIEWS: { value: View; label: string }[] = [
@@ -49,7 +50,7 @@ export default function WaterBudget() {
   return (
     <div className="space-y-5">
       <div className="flex flex-wrap items-center gap-2">
-        <Segmented label="Budget view" value={view} onChange={setView} options={VIEWS} />
+        <Segmented label={tr("Budget view")} value={view} onChange={setView} options={VIEWS.map((v) => ({ ...v, label: tr(v.label) }))} />
       </div>
       {view === "national" ? <NationalView /> : <ModelView />}
     </div>
@@ -68,15 +69,13 @@ function NationalView() {
     <>
       {region !== "bd" && (
         <Note>
-          <strong>National water budget · Bangladesh.</strong> AQUASTAT water budget statistics apply at the national
-          level. This view stays focused on Bangladesh when a division is selected.
-        </Note>
+          <strong>{tr("National water budget · Bangladesh.")}</strong> {tr("AQUASTAT water budget statistics apply at the national level. This view stays focused on Bangladesh when a division is selected.")}</Note>
       )}
-      <Async state={b} rows={3} label="Loading the national water budget">
+      <Async state={b} rows={3} label={tr("Loading the national water budget")}>
         {(env) => env.data.national && env.data.national.nodes.length > 0
           ? <NationalBody nb={env.data.national} meta={env.meta} />
           : region !== "bd" ? null : (
-            <EmptyState title="No national budget data stored">
+            <EmptyState title={tr("No national budget data stored")}>
               No genuine AQUASTAT values for total renewable water resources are stored yet. The existing AQUASTAT sync
               can load published values; nothing is estimated in their place.
             </EmptyState>
@@ -103,7 +102,7 @@ function NationalBody({ nb, meta }: { nb: NationalBudget; meta: Meta }) {
   const total = trwr?.value.value ?? null;
   const flowNodes: FlowNode[] = nb.nodes.map((n) => ({
     id: n.id, color: NODE_COLOR(n), pool: n.kind === "total", detail: refLabel(n),
-    label: n.value.value === null ? `${n.label} (no data)` : n.label,
+    label: n.value.value === null ? `${tr(n.label)} (no data)` : n.label,
   }));
   const flowLinks: FlowLink[] = nb.links.map((l) => ({ source: l.source, target: l.target, value: l.value.value ?? null }));
   const missing = nb.nodes.filter((n) => n.value.value === null);
@@ -112,7 +111,7 @@ function NationalBody({ nb, meta }: { nb: NationalBudget; meta: Meta }) {
     <>
       <div className="flex flex-wrap items-center gap-2">
         <DataStatusBadge info={fromMeta(meta)} />
-        <span className="text-[12.5px] text-muted">FAO AQUASTAT · national · {unit}</span>
+        <span className="text-[12.5px] text-muted">FAO AQUASTAT · {tr("national")} · {unit}</span>
       </div>
       {meta.note && <Note>{meta.note}</Note>}
       {nb.mixedReferenceYears && (
@@ -120,8 +119,7 @@ function NationalBody({ nb, meta }: { nb: NationalBudget; meta: Meta }) {
           <span className="inline-flex items-start gap-1.5">
             <TriangleAlert size={15} className="mt-0.5 shrink-0" aria-hidden />
             <span>
-              <strong>Mixed reference years.</strong> The parts were not all reported for the same year ({yearsByPart(nb)}).
-              The diagram combines the latest genuine value of each part, so it is not a single-year balance.
+              <strong>{tr("Mixed reference years.")}</strong> {tr("The parts were not all reported for the same year ({years}). The diagram combines the latest genuine value of each part, so it is not a single-year balance.", { years: yearsByPart(nb) })}
             </span>
           </span>
         </Note>
@@ -130,15 +128,15 @@ function NationalBody({ nb, meta }: { nb: NationalBudget; meta: Meta }) {
         {(["trwr", "agriculture", "environment", "remainder"] as const).map((id) => {
           const n = node(id);
           if (!n) return null;
-          return <KpiCard key={id} label={n.label} m={n.value} onOpen={() => setOpen(id)}
-                          hint={n.code ? `AQUASTAT variable ${n.code}` : n.value.dataKind === "derived" ? "Derived from the parts" : "No data"} />;
+          return <KpiCard key={id} label={tr(n.label)} m={n.value} onOpen={() => setOpen(id)}
+                          hint={n.code ? `AQUASTAT variable ${n.code}` : n.value.dataKind === "derived" ? tr("Derived from the parts") : tr("No data")} />;
         })}
       </div>
-      <Card title="National water budget" subtitle={`Renewable resources by origin → uses · ${displayUnit(unit)} and % of total renewable resources`}
+      <Card title={tr("National water budget")} subtitle={tr("Renewable resources by origin → uses · {unit} and % of total renewable resources", { unit: displayUnit(unit) })}
             actions={trwr ? <MeasureBadge m={trwr.value} small /> : undefined}>
         <Sankey nodes={flowNodes} links={flowLinks} unit={unit} total={total} totalLabel="total renewable resources" height={400}
-                filename="water-budget-national-aquastat" caption="National water budget flows (AQUASTAT)" onNodeClick={setOpen}
-                ariaLabel="National water budget Sankey: renewable surface water and groundwater to total renewable water resources, then to agricultural, municipal and industrial withdrawals, the environmental flow requirement and the remainder" />
+                filename="water-budget-national-aquastat" caption={tr("National water budget flows (AQUASTAT)")} onNodeClick={setOpen}
+                ariaLabel={tr("National water budget Sankey: renewable surface water and groundwater to total renewable water resources, then to agricultural, municipal and industrial withdrawals, the environmental flow requirement and the remainder")} />
         {missing.length > 0 && (
           <p className="mt-2 text-[12.5px] text-muted" data-testid="budget-missing">
             No data: {missing.map((n) => n.label).join(", ")}. Missing parts are not drawn and nothing is estimated in their place.
@@ -148,7 +146,7 @@ function NationalBody({ nb, meta }: { nb: NationalBudget; meta: Meta }) {
       <YearComparison nb={nb} onOpen={setOpen} />
       <Note>{nb.notes.join(" ")} {meta.attribution.join(" · ")}</Note>
       <DetailDrawer open={!!selected} onClose={() => setOpen(null)} title={selected?.label ?? ""}
-                    subtitle={selected ? `${selected.value.dataKind ? DATA_KIND_LABEL[selected.value.dataKind] : ""} · national` : undefined}>
+                    subtitle={selected ? `${selected.value.dataKind ? tr(DATA_KIND_LABEL[selected.value.dataKind]) : ""} · national` : undefined}>
         {selected && <NodeDetail n={selected} nb={nb} total={total} />}
       </DetailDrawer>
     </>
@@ -159,12 +157,12 @@ function NodeDetail({ n, nb, total }: { n: BudgetNode; nb: NationalBudget; total
   const h = nb.history.find((x) => x.id === n.id);
   const v = n.value.value;
   const rows: [string, string][] = [
-    ["Value", v === null ? "No data" : fmtVolume(v, n.value.unit)],
-    ["Share of total renewable resources", v !== null && total ? `${((v / total) * 100).toFixed(1)}%` : "—"],
-    ["Reference year", n.value.referenceYear ? String(n.value.referenceYear) : n.value.dataKind === "derived" ? "Mixed (derived)" : "—"],
-    ["Data kind", n.value.dataKind ? DATA_KIND_LABEL[n.value.dataKind] : "—"],
-    ["Source", "FAO AQUASTAT"],
-    ...(n.code ? [["AQUASTAT variable", `${n.code}${n.indicator ? ` · ${n.indicator}` : ""}`] as [string, string]] : []),
+    [tr("Value"), v === null ? tr("No data") : fmtVolume(v, n.value.unit)],
+    [tr("Share of total renewable resources"), v !== null && total ? `${((v / total) * 100).toFixed(1)}%` : "—"],
+    [tr("Reference year"), n.value.referenceYear ? String(n.value.referenceYear) : n.value.dataKind === "derived" ? tr("Mixed (derived)") : "—"],
+    [tr("Data kind"), n.value.dataKind ? tr(DATA_KIND_LABEL[n.value.dataKind]) : "—"],
+    [tr("Source"), "FAO AQUASTAT"],
+    ...(n.code ? [[tr("AQUASTAT variable"), `${n.code}${n.indicator ? ` · ${n.indicator}` : ""}`] as [string, string]] : []),
   ];
   const parts = nb.nodes.filter((x) => x.kind === "use");
   return (
@@ -181,7 +179,7 @@ function NodeDetail({ n, nb, total }: { n: BudgetNode; nb: NationalBudget; total
       {n.value.note && <p className="text-[12.5px] text-muted">{n.value.note}</p>}
       {n.kind === "remainder" && (
         <div>
-          <h3 className="mb-1 text-[12.5px] font-semibold">How it is derived</h3>
+          <h3 className="mb-1 text-[12.5px] font-semibold">{tr("How it is derived")}</h3>
           <p className="text-[12.5px] text-muted">
             Total renewable water resources − {parts.map((p) => p.label.toLowerCase()).join(" − ")}. Each part keeps its own reference year.
           </p>
@@ -189,12 +187,12 @@ function NodeDetail({ n, nb, total }: { n: BudgetNode; nb: NationalBudget; total
       )}
       {h ? (
         <div>
-          <h3 className="mb-1 text-[12.5px] font-semibold">Genuine reference years</h3>
-          <DataTable caption={`${n.label}: genuine AQUASTAT reference years`} head={["Year", displayUnit(h.unit)]} maxHeight={260}
+          <h3 className="mb-1 text-[12.5px] font-semibold">{tr("Genuine reference years")}</h3>
+          <DataTable caption={`${tr(n.label)}: genuine AQUASTAT reference years`} head={[tr("Year"), displayUnit(h.unit)]} maxHeight={260}
                      rows={[...h.points].reverse().map((p) => [p.referenceYear ?? "—", volumeValue(p.value, h.unit)])} />
           <p className="mt-1 text-[12px] text-muted">Imputed values are excluded; years are never interpolated.</p>
         </div>
-      ) : n.kind !== "remainder" && <p className="text-[12.5px] text-muted">No genuine AQUASTAT values are stored for this part.</p>}
+      ) : n.kind !== "remainder" && <p className="text-[12.5px] text-muted">{tr("No genuine AQUASTAT values are stored for this part.")}</p>}
     </div>
   );
 }
@@ -228,27 +226,27 @@ function YearComparison({ nb, onOpen }: { nb: NationalBudget; onOpen: (id: strin
     return { n, now, then, same, change };
   }), [nb, year]);
   if (!nb.comparisonYears.length) {
-    return <Card title="Compare years"><p className="text-[13px] text-muted">No genuine reference years are stored, so there is nothing to compare.</p></Card>;
+    return <Card title={tr("Compare years")}><p className="text-[13px] text-muted">{tr("No genuine reference years are stored, so there is nothing to compare.")}</p></Card>;
   }
   const unit = nb.nodes[0]?.value.unit ?? "";
   return (
-    <Card title="Compare with an earlier reference year" subtitle="Only years with a genuine AQUASTAT value are offered; a part without a value in that year shows “No data”">
+    <Card title={tr("Compare with an earlier reference year")} subtitle={tr("Only years with a genuine AQUASTAT value are offered; a part without a value in that year shows “No data”")}>
       <label className="mb-3 inline-flex items-center gap-2 text-[13px]">
-        <span>Compare latest values with</span>
-        <select aria-label="Comparison year" value={year ?? ""} onChange={(e) => setYear(Number(e.target.value))}
+        <span>{tr("Compare latest values with")}</span>
+        <select aria-label={tr("Comparison year")} value={year ?? ""} onChange={(e) => setYear(Number(e.target.value))}
                 className="rounded-lg border border-border bg-white px-2 py-1.5 text-[13px]">
           {[...nb.comparisonYears].reverse().map((y) => <option key={y} value={y}>{y}</option>)}
         </select>
       </label>
-      <div className="overflow-x-auto" tabIndex={0} role="region" aria-label="Year comparison table">
+      <div className="overflow-x-auto" tabIndex={0} role="region" aria-label={tr("Year comparison table")}>
         <table className="w-full min-w-[560px] text-[13px]">
-          <caption className="sr-only">Latest budget values compared with {year}</caption>
+          <caption className="sr-only">{tr("Latest budget values compared with {year}", { year })}</caption>
           <thead className="text-left text-[12px] text-muted">
             <tr className="border-b border-border">
-              <th className="py-1.5 font-medium">Part</th>
-              <th className="text-right font-medium">Latest ({displayUnit(unit)})</th>
+              <th className="py-1.5 font-medium">{tr("Part")}</th>
+              <th className="text-right font-medium">{tr("Latest")} ({displayUnit(unit)})</th>
               <th className="text-right font-medium">{year} ({displayUnit(unit)})</th>
-              <th className="text-right font-medium">Change</th>
+              <th className="text-right font-medium">{tr("Change")}</th>
             </tr>
           </thead>
           <tbody>
@@ -256,13 +254,13 @@ function YearComparison({ nb, onOpen }: { nb: NationalBudget; onOpen: (id: strin
               <tr key={n.id} className="border-b border-border/60">
                 <td className="py-1.5">
                   <button type="button" onClick={() => onOpen(n.id)} className="inline-flex items-center gap-1.5 text-left hover:underline">
-                    <span className="inline-block h-2.5 w-2.5 rounded-sm" style={{ background: NODE_COLOR(n) }} aria-hidden />{n.label}
+                    <span className="inline-block h-2.5 w-2.5 rounded-sm" style={{ background: NODE_COLOR(n) }} aria-hidden />{tr(n.label)}
                   </button>
                 </td>
-                <td className="text-right tabular-nums">{now === null ? "No data" : `${fmtNumber(volumeValue(now, unit)!)} (${n.value.referenceYear})`}</td>
-                <td className="text-right tabular-nums">{then === null ? "No data" : fmtNumber(volumeValue(then, unit)!)}</td>
+                <td className="text-right tabular-nums">{now === null ? tr("No data") : `${fmtNumber(volumeValue(now, unit)!)} (${n.value.referenceYear})`}</td>
+                <td className="text-right tabular-nums">{then === null ? tr("No data") : fmtNumber(volumeValue(then, unit)!)}</td>
                 <td className="text-right tabular-nums">
-                  {same ? <span className="text-muted">same year</span>
+                  {same ? <span className="text-muted">{tr("same year")}</span>
                     : change === null ? <span className="text-muted">—</span>
                       : `${change > 0 ? "+" : change < 0 ? "−" : "±"}${fmtNumber(volumeValue(Math.abs(change), unit)!)}${then ? ` (${change >= 0 ? "+" : "−"}${Math.abs((change / then) * 100).toFixed(1)}%)` : ""}`}
                 </td>
@@ -283,26 +281,26 @@ const LABEL: Record<string, string> = { agriculture: "Agriculture", domestic: "D
 function BalanceIndicator({ s }: { s: BudgetState }) {
   return s.balanced ? (
     <span className="inline-flex items-center gap-1 rounded-full border border-success/50 bg-[#e8f8f2] px-2 py-0.5 text-[12px] font-medium text-[#0f7a55]">
-      <CheckCircle2 size={13} aria-hidden /> Balanced: input = output (|error| {fmtVolume(Math.abs(s.balanceError.value ?? 0), "MCM")})
+      <CheckCircle2 size={13} aria-hidden /> {tr("Balanced: input = output (|error| {e})", { e: fmtVolume(Math.abs(s.balanceError.value ?? 0), "MCM") })}
     </span>
   ) : (
     <span className="inline-flex items-center gap-1 rounded-full border border-risk/50 bg-[#fdeeee] px-2 py-0.5 text-[12px] font-medium text-[#b42318]">
-      <XCircle size={13} aria-hidden /> Not balanced (|error| {fmtVolume(Math.abs(s.balanceError.value ?? 0), "MCM")})
+      <XCircle size={13} aria-hidden /> {tr("Not balanced (|error| {e})", { e: fmtVolume(Math.abs(s.balanceError.value ?? 0), "MCM") })}
     </span>
   );
 }
 
 function SectorTable({ s }: { s: BudgetState }) {
   return (
-    <div className="overflow-x-auto" tabIndex={0} role="region" aria-label="Sector detail table">
+    <div className="overflow-x-auto" tabIndex={0} role="region" aria-label={tr("Sector detail table")}>
       <table className="w-full min-w-[560px] text-[13px]">
         <thead className="text-left text-[12px] text-muted">
-          <tr className="border-b border-border"><th className="py-1.5 font-medium">Sector</th><th className="text-right font-medium">Demand</th><th className="text-right font-medium">Allocated</th><th className="text-right font-medium">Delivered</th><th className="text-right font-medium">Unmet</th><th className="text-right font-medium">Share</th></tr>
+          <tr className="border-b border-border"><th className="py-1.5 font-medium">{tr("Sector")}</th><th className="text-right font-medium">{tr("Demand")}</th><th className="text-right font-medium">{tr("Allocated")}</th><th className="text-right font-medium">{tr("Delivered")}</th><th className="text-right font-medium">{tr("Unmet")}</th><th className="text-right font-medium">{tr("Share")}</th></tr>
         </thead>
         <tbody>
           {s.sectors.map((r) => (
             <tr key={r.sector} className="border-b border-border/60">
-              <td className="py-1.5"><span className="mr-1.5 inline-block h-2.5 w-2.5 rounded-sm align-middle" style={{ background: SECTOR_COLOR[r.sector] }} aria-hidden />{LABEL[r.sector]}</td>
+              <td className="py-1.5"><span className="mr-1.5 inline-block h-2.5 w-2.5 rounded-sm align-middle" style={{ background: SECTOR_COLOR[r.sector] }} aria-hidden />{tr(LABEL[r.sector])}</td>
               <td className="text-right tabular-nums">{fmtMeasure(r.demand)}</td>
               <td className="text-right tabular-nums">{fmtMeasure(r.allocation)}</td>
               <td className="text-right tabular-nums">{fmtMeasure(r.delivered)}</td>
@@ -310,8 +308,8 @@ function SectorTable({ s }: { s: BudgetState }) {
               <td className="text-right tabular-nums">{fmtMeasure(r.share)}</td>
             </tr>
           ))}
-          <tr className="border-b border-border/60 text-muted"><td className="py-1.5">Distribution losses</td><td /><td /><td className="text-right tabular-nums">{fmtMeasure(s.losses)}</td><td /><td /></tr>
-          <tr className="text-muted"><td className="py-1.5">Unallocated (storage / outflow)</td><td /><td /><td className="text-right tabular-nums">{fmtMeasure(s.storageChange)}</td><td /><td /></tr>
+          <tr className="border-b border-border/60 text-muted"><td className="py-1.5">{tr("Distribution losses")}</td><td /><td /><td className="text-right tabular-nums">{fmtMeasure(s.losses)}</td><td /><td /></tr>
+          <tr className="text-muted"><td className="py-1.5">{tr("Unallocated (storage / outflow)")}</td><td /><td /><td className="text-right tabular-nums">{fmtMeasure(s.storageChange)}</td><td /><td /></tr>
         </tbody>
       </table>
     </div>
@@ -338,38 +336,38 @@ function Optimizer({ period, base }: { period: string; base: BudgetState }) {
   };
   const total = Object.values(shares).reduce((a, b) => a + b, 0);
   return (
-    <Card title="Allocation: current vs optimized" subtitle="Run the optimizer (domestic first, environmental minimum protected) or set your own shares">
+    <Card title={tr("Allocation: current vs optimized")} subtitle={tr("Run the optimizer (domestic first, environmental minimum protected) or set your own shares")}>
       <div className="grid gap-5 lg:grid-cols-[320px_minmax(0,1fr)]">
         <div className="space-y-3">
-          <Button onClick={() => run("optimized")} disabled={busy} className="w-full justify-center"><Sparkles size={14} aria-hidden /> Optimize allocation</Button>
+          <Button onClick={() => run("optimized")} disabled={busy} className="w-full justify-center"><Sparkles size={14} aria-hidden /> {tr("Optimize allocation")}</Button>
           <fieldset className="space-y-2 rounded-lg border border-border p-3">
-            <legend className="px-1 text-[12.5px] font-medium">Custom shares of allocable supply (total {total.toFixed(1)}%)</legend>
+            <legend className="px-1 text-[12.5px] font-medium">{tr("Custom shares of allocable supply (total {pct}%)", { pct: total.toFixed(1) })}</legend>
             {SECTORS.map((k) => (
               <label key={k} className="block text-[12.5px]">
-                <span className="flex justify-between"><span>{LABEL[k]}</span><span className="tabular-nums">{shares[k]?.toFixed(1)}%</span></span>
+                <span className="flex justify-between"><span>{tr(LABEL[k])}</span><span className="tabular-nums">{shares[k]?.toFixed(1)}%</span></span>
                 <input type="range" min={0} max={100} step={0.5} value={shares[k] ?? 0} onChange={(e) => setShares(rebalance(shares, k, Number(e.target.value)))} className="w-full" />
               </label>
             ))}
-            <Button variant="secondary" onClick={() => run("shares")} disabled={busy} className="w-full justify-center">Apply custom shares</Button>
+            <Button variant="secondary" onClick={() => run("shares")} disabled={busy} className="w-full justify-center">{tr("Apply custom shares")}</Button>
           </fieldset>
         </div>
         <div>
           {err && <ErrorCard error={err} />}
-          {!res && !err && <p className="text-[13px] text-muted">Results appear here. Each proposal is re-balanced by the same engine and must pass the {fmtVolume(0.01, "MCM")} balance check.</p>}
+          {!res && !err && <p className="text-[13px] text-muted">{tr("Results appear here. Each proposal is re-balanced by the same engine and must pass the {v} balance check.", { v: fmtVolume(0.01, "MCM") })}</p>}
           {res && (
             <div className="space-y-3">
               <div className="grid gap-2 sm:grid-cols-4">
                 {Object.entries(res.savings).map(([k, m]) => (
                   <div key={k} className="rounded-lg bg-primary-soft p-2 text-[12.5px]">
-                    <div className="text-muted">{{ unmetReduction: "Unmet demand reduced", domesticUnmetReduction: "Domestic unmet reduced", lossChange: "Change in losses", deliveredGain: "Extra delivered" }[k] ?? k}</div>
+                    <div className="text-muted">{{ unmetReduction: tr("Unmet demand reduced"), domesticUnmetReduction: tr("Domestic unmet reduced"), lossChange: tr("Change in losses"), deliveredGain: tr("Extra delivered") }[k] ?? k}</div>
                     <div className="font-semibold">{fmtMeasure(m, { signed: true })}</div>
                   </div>
                 ))}
               </div>
-              <Plot filename="allocation-current-vs-proposed" volumeUnit="MCM" ariaLabel="Delivered water by sector, current versus proposed" height={260}
+              <Plot filename="allocation-current-vs-proposed" volumeUnit="MCM" ariaLabel={tr("Delivered water by sector, current versus proposed")} height={260}
                 data={[
-                  { type: "bar", name: "Current", x: SECTORS.map((k) => LABEL[k]), y: res.current.sectors.map((r) => r.delivered.value), marker: { color: SERIES[1] }, hovertemplate: "%{y:,.0f} MCM" },
-                  { type: "bar", name: res.method.startsWith("Linear") ? "Optimized" : "Custom shares", x: SECTORS.map((k) => LABEL[k]), y: res.proposed.sectors.map((r) => r.delivered.value), marker: { color: SERIES[0] }, hovertemplate: "%{y:,.0f} MCM" },
+                  { type: "bar", name: tr("Current"), x: SECTORS.map((k) => tr(LABEL[k])), y: res.current.sectors.map((r) => r.delivered.value), marker: { color: SERIES[1] }, hovertemplate: "%{y:,.0f} MCM" },
+                  { type: "bar", name: res.method.startsWith("Linear") ? tr("Optimized") : tr("Custom shares"), x: SECTORS.map((k) => tr(LABEL[k])), y: res.proposed.sectors.map((r) => r.delivered.value), marker: { color: SERIES[0] }, hovertemplate: "%{y:,.0f} MCM" },
                 ]}
                 layout={baseLayout({ barmode: "group", bargap: 0.3, bargroupgap: 0.08, yaxis: { ...(baseLayout().yaxis as object), title: axisTitle("Delivered (MCM)"), type: "log" } })} />
               <div className="flex flex-wrap items-center gap-2 text-[12px]"><BalanceIndicator s={res.proposed} /> <MeasureBadge m={res.proposed.supply} small /></div>
@@ -390,13 +388,13 @@ function ModelNodeDetail({ id, s }: { id: string; s: BudgetState }) {
   const rows: (string | number | null)[][] = [
     ...inflow.map((l) => [`From ${label(l.source)}`, l.value.value ?? null]),
     ...outflow.map((l) => [`To ${label(l.target)}`, l.value.value ?? null]),
-    ...(sector ? [["Demand", sector.demand.value ?? null], ["Allocated", sector.allocation.value ?? null],
-                  ["Delivered", sector.delivered.value ?? null], ["Unmet", sector.unmet.value ?? null]] : []),
+    ...(sector ? [[tr("Demand"), sector.demand.value ?? null], [tr("Allocated"), sector.allocation.value ?? null],
+                  [tr("Delivered"), sector.delivered.value ?? null], [tr("Unmet"), sector.unmet.value ?? null]] : []),
   ];
   return (
     <div className="space-y-3 text-[13px]">
       <DataStatusBadge info={fromMeasure(inflow[0]?.value ?? outflow[0]?.value ?? s.supply)} />
-      <DataTable caption={`${label(id)} flows (${displayUnit("MCM")})`} head={["Flow", displayUnit("MCM")]}
+      <DataTable caption={`${label(id)} flows (${displayUnit("MCM")})`} head={[tr("Flow"), displayUnit("MCM")]}
                  rows={rows.map(([label, value]) => [label, typeof value === "number" ? volumeValue(value, "MCM") : value])} />
       <p className="text-[12px] text-muted">Monthly water-balance model (derived). National totals; not observed allocation data.</p>
     </div>
@@ -411,21 +409,21 @@ function ModelView() {
   return (
     <>
       <div className="flex flex-wrap items-center gap-2">
-        <Segmented label="Period" value={period.length <= 2 ? "month" : period} onChange={(v) => setPeriod(v === "month" ? "1" : v)}
-                   options={[{ value: "dry", label: "Dry season" }, { value: "annual", label: "Annual" }, { value: "month", label: "Month" }]} />
+        <Segmented label={tr("Period")} value={period.length <= 2 ? "month" : period} onChange={(v) => setPeriod(v === "month" ? "1" : v)}
+                   options={[{ value: "dry", label: tr("Dry season") }, { value: "annual", label: tr("Annual") }, { value: "month", label: tr("Month") }]} />
         {period.length <= 2 && (
-          <select aria-label="Month" value={period} onChange={(e) => setPeriod(e.target.value)} className="rounded-lg border border-border bg-white px-2 py-1.5 text-[13px]">
-            {MONTHS.map((m, i) => <option key={m} value={String(i + 1)}>{m}</option>)}
+          <select aria-label={tr("Month")} value={period} onChange={(e) => setPeriod(e.target.value)} className="rounded-lg border border-border bg-white px-2 py-1.5 text-[13px]">
+            {MONTHS.map((m, i) => <option key={m} value={String(i + 1)}>{tr(m)}</option>)}
           </select>
         )}
       </div>
       {!isBaseline(scenario) && (
-        <Note tone="warn">Scenario applied: {describeScenario(scenario)}. Change or reset the levers on the <Link href="/what-if" className="font-medium text-primary underline">What-if</Link> page.</Note>
+        <Note tone="warn">{tr("Scenario applied: {s}. Change or reset the levers on the", { s: describeScenario(scenario) })} <Link href="/what-if" className="font-medium text-primary underline">{tr("What-if")}</Link> {tr("page.")}</Note>
       )}
-      <Async state={b} rows={3} label="Loading the monthly model budget">
+      <Async state={b} rows={3} label={tr("Loading the monthly model budget")}>
         {(env) => {
           const d = env.data.derived as BudgetResponse | null | undefined;
-          if (!d) return <EmptyState title="Model budget unavailable">The monthly model returned no budget for this period.</EmptyState>;
+          if (!d) return <EmptyState title={tr("Model budget unavailable")}>{tr("The monthly model returned no budget for this period.")}</EmptyState>;
           return (
             <>
               <div className="flex flex-wrap items-center gap-2">
@@ -433,22 +431,22 @@ function ModelView() {
                 <span className="text-[12.5px] text-muted">{env.meta.note}</span>
               </div>
               <div className="grid gap-3 sm:grid-cols-2 xl:grid-cols-4">
-                <KpiCard label={`Total available · ${d.periodLabel}`} m={d.current.supply} hint={<span>surface {fmtMeasure(d.current.surface)} · groundwater {fmtMeasure(d.current.groundwater)}</span>} />
-                <KpiCard label="Distribution losses" m={d.current.losses} />
-                <KpiCard label="Unmet demand" m={d.current.unmetTotal} />
-                <KpiCard label="Balance check">
+                <KpiCard label={tr("Total available · {period}", { period: d.periodLabel })} m={d.current.supply} hint={<span>{tr("surface")} {fmtMeasure(d.current.surface)} · {tr("groundwater")} {fmtMeasure(d.current.groundwater)}</span>} />
+                <KpiCard label={tr("Distribution losses")} m={d.current.losses} />
+                <KpiCard label={tr("Unmet demand")} m={d.current.unmetTotal} />
+                <KpiCard label={tr("Balance check")}>
                   <div className="py-2"><BalanceIndicator s={d.current} /></div>
-                  <p className="text-[12px] text-muted">Supply = Σ delivered + losses + storage change, tolerance {fmtVolume(0.01, "MCM")}.</p>
+                  <p className="text-[12px] text-muted">{tr("Supply = Σ delivered + losses + storage change, tolerance {v}.", { v: fmtVolume(0.01, "MCM") })}</p>
                 </KpiCard>
               </div>
-              <Card title={`Model water budget — ${d.periodLabel}`} subtitle={`Bangladesh · ${displayUnit("MCM")} and % of total available · derived`} actions={<MeasureBadge m={d.current.supply} small />}>
+              <Card title={tr("Model water budget — {period}", { period: tr(d.periodLabel) })} subtitle={tr("Bangladesh · {unit} and % of total available · derived", { unit: displayUnit("MCM") })} actions={<MeasureBadge m={d.current.supply} small />}>
                 <SankeyChart state={d.current} filename={`sankey-model-${period}`} onNodeClick={setOpen} />
               </Card>
-              <Card title="Sector detail" subtitle="'Current' is a pro-rata proxy of current practice, not observed allocation data">
+              <Card title={tr("Sector detail")} subtitle={tr("'Current' is a pro-rata proxy of current practice, not observed allocation data")}>
                 <SectorTable s={d.current} />
               </Card>
               <Optimizer key={`${period}|${scenarioQuery(scenario)}`} period={period} base={d.current} />
-              <DetailDrawer open={!!open} onClose={() => setOpen(null)} title={d.current.nodes.find((n) => n.id === open)?.label ?? ""} subtitle={`Monthly model · ${d.periodLabel}`}>
+              <DetailDrawer open={!!open} onClose={() => setOpen(null)} title={d.current.nodes.find((n) => n.id === open)?.label ?? ""} subtitle={tr("Monthly model · {period}", { period: tr(d.periodLabel) })}>
                 {open && <ModelNodeDetail id={open} s={d.current} />}
               </DetailDrawer>
             </>

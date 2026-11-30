@@ -143,6 +143,19 @@ html[data-motion="reduce"] .app-ambient::after {
   font-family: var(--font-bangla);
 }
 
+/* Bengali vowel signs and conjuncts reach above and below the line: tight English line heights would clip them.
+   Only the Bengali interface is affected; the English layout keeps its original metrics. */
+:lang(bn) .leading-tight {
+  line-height: 1.45;
+}
+:lang(bn) .leading-none {
+  line-height: 1.25;
+}
+/* Letter-spacing (used for small uppercase English labels) pulls Bengali vowel signs away from their letters. */
+:lang(bn) body * {
+  letter-spacing: normal !important;
+}
+
 /* Visible keyboard focus everywhere */
 :focus-visible {
   outline: 2px solid var(--color-primary);

@@ -8,11 +8,12 @@ import { CalendarRange, RotateCcw } from "lucide-react";
 import { useEffect } from "react";
 import { type DateBounds, useAppStore } from "@/lib/store";
 import { monthLabel } from "@/lib/format/time";
+import { tr } from "@/lib/i18n";
 
 /** Pages that use dates call this with their data range (null while loading). */
 export function useDateBounds(bounds: DateBounds | null): void {
   const setBounds = useAppStore((s) => s.setDateBounds);
-  const key = bounds ? `${bounds.min}|${bounds.max}|${bounds.label}|${bounds.defaultFrom}|${bounds.defaultTo}` : "";
+  const key = bounds ? `${bounds.min}|${bounds.max}|${tr(bounds.label)}|${bounds.defaultFrom}|${bounds.defaultTo}` : "";
   useEffect(() => {
     setBounds(bounds);
     return () => setBounds(null);
@@ -43,25 +44,25 @@ export function DateFilter() {
   const changed = Boolean(range.from || range.to);
   return (
     <fieldset className="flex flex-wrap items-center gap-1.5 text-[13px]">
-      <legend className="sr-only">Date range ({bounds.label})</legend>
+      <legend className="sr-only">{tr("Date range ({range})", { range: bounds.label })}</legend>
       <CalendarRange size={15} className="text-primary" aria-hidden />
-      <label className="sr-only" htmlFor="date-from">From month</label>
+      <label className="sr-only" htmlFor="date-from">{tr("From month")}</label>
       <input id="date-from" type="month" value={eff.from ?? ""} min={bounds.min} max={eff.to ?? bounds.max}
              onChange={(e) => setRange({ from: e.target.value || null, to: range.to })}
              className="w-[152px] rounded-lg border bg-white px-2 py-1 text-[13px] text-ink" />
       <span className="text-muted" aria-hidden>–</span>
-      <label className="sr-only" htmlFor="date-to">To month</label>
+      <label className="sr-only" htmlFor="date-to">{tr("To month")}</label>
       <input id="date-to" type="month" value={eff.to ?? ""} min={eff.from ?? bounds.min} max={bounds.max}
              onChange={(e) => setRange({ from: range.from, to: e.target.value || null })}
              className="w-[152px] rounded-lg border bg-white px-2 py-1 text-[13px] text-ink" />
       {changed && (
-        <button type="button" onClick={() => setRange({ from: null, to: null })} aria-label="Reset date range"
+        <button type="button" onClick={() => setRange({ from: null, to: null })} aria-label={tr("Reset date range")}
                 className="rounded-md p-1 text-muted transition hover:bg-light hover:text-ink">
           <RotateCcw size={14} aria-hidden />
         </button>
       )}
       <span className="hidden text-[11.5px] text-muted 2xl:inline">
-        {bounds.label}: {monthLabel(bounds.min)} – {monthLabel(bounds.max)}
+        {tr(bounds.label)}: {monthLabel(bounds.min)} – {monthLabel(bounds.max)}
       </span>
     </fieldset>
   );

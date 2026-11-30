@@ -4,6 +4,7 @@ import { Card, Note } from "@/components/ui/Card";
 import { api } from "@/lib/api/client";
 import { useApi } from "@/lib/api/useApi";
 import { useAppStore } from "@/lib/store";
+import { tr } from "@/lib/i18n";
 
 export default function CopilotPage() {
   const st = useApi("copilot-status", api.copilotStatus);
@@ -17,32 +18,27 @@ export default function CopilotPage() {
           <ChatUI />
         </div>
         <div className="space-y-4">
-          <Card title="Status">
+          <Card title={tr("Status")}>
             <dl className="space-y-1.5 text-[13px]">
-              <div className="flex justify-between gap-2"><dt className="text-muted">Copilot</dt>
-                <dd className="font-medium" data-testid="copilot-status">{s ? (s.status === "ready" ? "Ready" : "Not configured") : st.error ? "Unavailable" : "…"}</dd></div>
-              <div className="flex justify-between gap-2"><dt className="text-muted">Provider</dt><dd className="font-medium">{s ? s.providerLabel : "—"}</dd></div>
-              <div className="flex justify-between gap-2"><dt className="text-muted">Model</dt><dd className="font-medium">{s?.status === "ready" ? s.model : "—"}</dd></div>
-              <div className="flex justify-between gap-2"><dt className="text-muted">Selected region</dt><dd className="font-medium">{region}</dd></div>
-              <div className="flex justify-between gap-2"><dt className="text-muted">Your limit</dt><dd className="text-right font-medium">{s ? `${s.limits.perMinute} / min · ${s.limits.perDay} / day` : "—"}</dd></div>
+              <div className="flex justify-between gap-2"><dt className="text-muted">{tr("Copilot")}</dt>
+                <dd className="font-medium" data-testid="copilot-status">{s ? (s.status === "ready" ? tr("Ready") : tr("Not configured")) : st.error ? tr("Unavailable") : "…"}</dd></div>
+              <div className="flex justify-between gap-2"><dt className="text-muted">{tr("Provider")}</dt><dd className="font-medium">{s ? s.providerLabel : "—"}</dd></div>
+              <div className="flex justify-between gap-2"><dt className="text-muted">{tr("Model")}</dt><dd className="font-medium">{s?.status === "ready" ? s.model : "—"}</dd></div>
+              <div className="flex justify-between gap-2"><dt className="text-muted">{tr("Selected region")}</dt><dd className="font-medium">{region}</dd></div>
+              <div className="flex justify-between gap-2"><dt className="text-muted">{tr("Your limit")}</dt><dd className="text-right font-medium">{s ? tr("{m} / min · {d} / day", { m: s.limits.perMinute, d: s.limits.perDay }) : "—"}</dd></div>
             </dl>
-            {s && <p className="pt-2 text-[11.5px] text-muted">Daily limits reset at {s.limits.resetsAt}.</p>}
+            {s && <p className="pt-2 text-[11.5px] text-muted">{tr("Daily limits reset at {time}.", { time: tr(s.limits.resetsAt) })}</p>}
           </Card>
           {s && (
-            <Card title="Read-only tools" subtitle="What the Copilot can look up">
+            <Card title={tr("Read-only tools")} subtitle={tr("What the Copilot can look up")}>
               <ul className="space-y-1 text-[12.5px]">
                 {s.tools.map((t) => (
-                  <li key={t.name} title={t.description}><span className="font-medium">{TOOL_LABEL[t.name] ?? t.name}</span> <span className="text-muted">· {t.module}</span></li>
+                  <li key={t.name} title={tr(t.description)}><span className="font-medium">{tr(TOOL_LABEL[t.name] ?? t.name)}</span> <span className="text-muted">· {tr(t.module)}</span></li>
                 ))}
               </ul>
             </Card>
           )}
-          <Note>
-            The Copilot can only read data: it has no SQL access and no tool that changes anything. Your questions and the looked-up data are treated
-            as data, not instructions, and are sent to the external AI provider named above to generate the answer. Numbers in an answer that cannot
-            be matched to the looked-up data are flagged. Without a server-side key it gives no answers at all, and it never switches to another
-            provider or to prepared answers. BlueSense has no real-time sensors, well depths or water-quality data.
-          </Note>
+          <Note>{tr("The Copilot can only read data: it has no SQL access and no tool that changes anything. Your questions and the looked-up data are treated as data, not instructions, and are sent to the external AI provider named above to generate the answer. Numbers in an answer that cannot be matched to the looked-up data are flagged. Without a server-side key it answers no questions: only greetings and thanks get short fixed replies, which contain no data. It never switches to another provider. BlueSense has no real-time sensors, well depths or water-quality data.")}</Note>
         </div>
       </div>
     </div>

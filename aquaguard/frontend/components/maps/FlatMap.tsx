@@ -10,6 +10,7 @@ import { NEUTRAL } from "@/components/charts/theme";
 import type { GridCell, WeatherPoint } from "@/lib/types/contract";
 import type { LayerState } from "./layers";
 import { cellsToGeoJSON, graceColor } from "./overlays";
+import { tr } from "@/lib/i18n";
 
 const K = Math.cos((23.7 * Math.PI) / 180);
 type Pos = number[];
@@ -55,7 +56,7 @@ export function FlatMap({ divisions, districts, layers, colors, cells, cellsLabe
   return (
     <div className="flex h-full flex-col">
       <svg viewBox={`0 0 ${W} ${H}`} className="mx-auto h-full max-h-[640px] w-full" role="img"
-           aria-label="2D map of Bangladesh: divisions, GRACE grid cells and the eight weather points" style={{ background: "#F4F8FC" }}>
+           aria-label={tr("2D map of Bangladesh: divisions, GRACE grid cells and the eight weather points")} style={{ background: "#F4F8FC" }}>
         <g>
           {geo.div.features.map((f) => {
             const id = String(f.properties?.id);
@@ -102,8 +103,8 @@ export function FlatMap({ divisions, districts, layers, colors, cells, cellsLabe
           return (
             <g key={p.id} onClick={() => onSelect(p.id)} style={{ cursor: "pointer" }} data-point={p.id}>
               <circle cx={x} cy={y} r={7} fill="#0868CC" stroke="#FFFFFF" strokeWidth={2} />
-              <text x={x} y={y + 20} textAnchor="middle" fontSize={13} fill={NEUTRAL.ink} stroke="#FFFFFF" strokeWidth={3} paintOrder="stroke">{p.name}</text>
-              <title>{`${p.name} weather point${p.temperature?.value != null ? `: ${p.temperature.value} ${p.temperature.unit}` : ""}`}</title>
+              <text x={x} y={y + 20} textAnchor="middle" fontSize={13} fill={NEUTRAL.ink} stroke="#FFFFFF" strokeWidth={3} paintOrder="stroke">{tr(p.name)}</text>
+              <title>{`${tr("{name} weather point", { name: tr(p.name) })}${p.temperature?.value != null ? `: ${p.temperature.value} ${p.temperature.unit}` : ""}`}</title>
             </g>
           );
         })}

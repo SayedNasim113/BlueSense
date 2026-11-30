@@ -14,6 +14,7 @@ import { useApi } from "@/lib/api/useApi";
 import { num, patterns, RISK_LABELS, signed } from "@/lib/explorer/analysis";
 import { riskColor } from "@/lib/format";
 import type { OverviewRow } from "@/lib/types/contract";
+import { tr } from "@/lib/i18n";
 
 const BASIS_STYLE: Record<string, string> = {
   "observed (reanalysis)": "border-[#9CC5EE] bg-[#EEF6FD] text-[#0B4F8A]",
@@ -26,16 +27,16 @@ function Side({ rows, a, b, setA, setB }: { rows: OverviewRow[]; a: string; b: s
   const ra = rows.find((r) => r.id === a);
   const rb = rows.find((r) => r.id === b);
   const line: [string, (r: OverviewRow) => string, ((x: OverviewRow, y: OverviewRow) => string) | null][] = [
-    ["Rainfall, last 12 months", (r) => (r.last12 ? `${num(r.last12.rain)} mm` : "—"),
+    [tr("Rainfall, last 12 months"), (r) => (r.last12 ? `${num(r.last12.rain)} mm` : "—"),
      (x, y) => (x.last12 && y.last12 ? `${signed(y.last12.rain - x.last12.rain)} mm` : "—")],
     ["vs 1991–2020 normal", (r) => signed(r.last12?.rainDeparturePct, 0, "%"),
      (x, y) => (x.last12?.rainDeparturePct != null && y.last12?.rainDeparturePct != null ? `${signed(y.last12.rainDeparturePct - x.last12.rainDeparturePct, 0)} points` : "—")],
-    ["Mean temperature, 12 months", (r) => (r.last12 ? `${num(r.last12.tmean, 1)} °C` : "—"),
+    [tr("Mean temperature, 12 months"), (r) => (r.last12 ? `${num(r.last12.tmean, 1)} °C` : "—"),
      (x, y) => (x.last12 && y.last12 ? signed(y.last12.tmean - x.last12.tmean, 1, " °C") : "—")],
-    ["Seasonal dryness (z)", (r) => (r.drynessZ !== null ? `${signed(r.drynessZ, 2)} (${r.drynessClass ?? "—"})` : "—"), null],
-    ["Est. scarcity risk", (r) => r.risk.label, null],
-    ["Dry-season stress ratio (est.)", (r) => num(r.risk.dryStressRatio, 3), (x, y) => signed(y.risk.dryStressRatio - x.risk.dryStressRatio, 3)],
-    ["Population", (r) => num(r.population), null],
+    [tr("Seasonal dryness (z)"), (r) => (r.drynessZ !== null ? `${signed(r.drynessZ, 2)} (${r.drynessClass ?? "—"})` : "—"), null],
+    [tr("Est. scarcity risk"), (r) => r.risk.label, null],
+    [tr("Dry-season stress ratio (est.)"), (r) => num(r.risk.dryStressRatio, 3), (x, y) => signed(y.risk.dryStressRatio - x.risk.dryStressRatio, 3)],
+    [tr("Population"), (r) => num(r.population), null],
   ];
   const sel = (id: string, v: string, set: (v: string) => void) => (
     <select id={id} value={v} onChange={(e) => set(e.target.value)} className="rounded-lg border border-control bg-white px-2 py-1 text-[12.5px]">
@@ -43,17 +44,17 @@ function Side({ rows, a, b, setA, setB }: { rows: OverviewRow[]; a: string; b: s
     </select>
   );
   return (
-    <Card title="Compare two regions" subtitle="Same indicators side by side; the difference is B − A">
+    <Card title={tr("Compare two regions")} subtitle={tr("Same indicators side by side; the difference is B − A")}>
       <div className="mb-2 flex flex-wrap items-center gap-2 text-[12.5px]">
-        <label htmlFor="cmp-a" className="text-muted">Region A</label>{sel("cmp-a", a, setA)}
-        <label htmlFor="cmp-b" className="text-muted">Region B</label>{sel("cmp-b", b, setB)}
+        <label htmlFor="cmp-a" className="text-muted">{tr("Region A")}</label>{sel("cmp-a", a, setA)}
+        <label htmlFor="cmp-b" className="text-muted">{tr("Region B")}</label>{sel("cmp-b", b, setB)}
       </div>
       {ra && rb && (
         <div className="overflow-x-auto">
           <table className="w-full min-w-[480px] text-[12.5px]" data-testid="region-compare">
             <thead className="text-left text-muted"><tr className="border-b border-border">
-              <th className="py-1 font-medium">Indicator</th><th className="text-right font-medium">{ra.name}</th>
-              <th className="text-right font-medium">{rb.name}</th><th className="text-right font-medium">B − A</th></tr></thead>
+              <th className="py-1 font-medium">{tr("Indicator")}</th><th className="text-right font-medium">{ra.name}</th>
+              <th className="text-right font-medium">{tr(rb.name)}</th><th className="text-right font-medium">B − A</th></tr></thead>
             <tbody>
               {line.map(([label, f, diff]) => (
                 <tr key={label} className="border-b border-border/60">
@@ -75,7 +76,7 @@ export function AnalysisView({ selectedDivision }: { selectedDivision: string | 
   const ov = useApi("explorer-overview", api.explorerOverview);
   const [a, setA] = useState(selectedDivision ?? "rajshahi");
   const [b, setB] = useState(selectedDivision === "sylhet" ? "dhaka" : "sylhet");
-  if (ov.error) return <ErrorCard error={ov.error} onRetry={ov.retry} title="Analysis unavailable" />;
+  if (ov.error) return <ErrorCard error={ov.error} onRetry={ov.retry} title={tr("Analysis unavailable")} />;
   if (!ov.data) return <Skeleton className="h-[420px] w-full" />;
   const rows = ov.data.data.rows;
   const div = rows.filter((r) => r.level === "division");
@@ -84,7 +85,7 @@ export function AnalysisView({ selectedDivision }: { selectedDivision: string | 
   const pats = patterns(rows);
   return (
     <div className="space-y-4" data-testid="analysis-view">
-      <Card title="Spatial patterns" subtitle="Built from the division values below; each states its basis">
+      <Card title={tr("Spatial patterns")} subtitle={tr("Built from the division values below; each states its basis")}>
         <ul className="space-y-2" data-testid="patterns">
           {pats.map((p) => (
             <li key={p.id} className="flex flex-wrap items-start gap-2 text-[13px]">
@@ -96,23 +97,23 @@ export function AnalysisView({ selectedDivision }: { selectedDivision: string | 
         <p className="mt-2 text-[11.5px] text-muted">Patterns describe differences between divisions; they do not establish causes. The risk is an estimate (engine stress ratio with area-based splits, combined with an ML dryness class).</p>
       </Card>
       <div className="grid gap-4 xl:grid-cols-2">
-        <Card title="Rainfall vs normal by division" subtitle="Last 12 complete months, % of the 1991–2020 normal (ERA5 reanalysis)">
-          <Plot filename="rainfall-departure-divisions" ariaLabel="Rainfall departure from normal by division" height={300} tableKeyLabel="Division"
-            data={[{ type: "bar", orientation: "h", x: byRain.map((r) => r.last12!.rainDeparturePct), y: byRain.map((r) => r.name),
+        <Card title={tr("Rainfall vs normal by division")} subtitle={tr("Last 12 complete months, % of the 1991–2020 normal (ERA5 reanalysis)")}>
+          <Plot filename="rainfall-departure-divisions" ariaLabel={tr("Rainfall departure from normal by division")} height={300} tableKeyLabel={tr("Division")}
+            data={[{ type: "bar", orientation: "h", x: byRain.map((r) => r.last12!.rainDeparturePct), y: byRain.map((r) => tr(r.name)),
                      marker: { color: byRain.map((r) => ((r.last12!.rainDeparturePct ?? 0) < 0 ? SERIES[1] : SERIES[0])) },
                      text: byRain.map((r) => signed(r.last12!.rainDeparturePct, 0, "%")), textposition: "inside", insidetextanchor: "end",
                      textfont: { color: "#FFFFFF" },
-                     hovertemplate: "%{y}: %{x:.1f}%<extra></extra>", name: "Departure" }]}
+                     hovertemplate: "%{y}: %{x:.1f}%<extra></extra>", name: tr("Departure") }]}
             layout={baseLayout({ margin: { l: 96, r: 40, t: 8, b: 40 }, xaxis: { ...(baseLayout().xaxis as object), title: axisTitle("% vs normal"), zeroline: true } })} />
         </Card>
-        <Card title="Estimated scarcity risk by division" subtitle="Level 0–4 (Low → Extremely high); ordered by level, then dry-season stress ratio">
-          <Plot filename="risk-divisions" ariaLabel="Estimated scarcity risk level by division" height={300} tableKeyLabel="Division"
-            data={[{ type: "bar", orientation: "h", x: byRisk.map((r) => r.risk.level + 1), y: byRisk.map((r) => r.name),
+        <Card title={tr("Estimated scarcity risk by division")} subtitle={tr("Level 0–4 (Low → Extremely high); ordered by level, then dry-season stress ratio")}>
+          <Plot filename="risk-divisions" ariaLabel={tr("Estimated scarcity risk level by division")} height={300} tableKeyLabel={tr("Division")}
+            data={[{ type: "bar", orientation: "h", x: byRisk.map((r) => r.risk.level + 1), y: byRisk.map((r) => tr(r.name)),
                      marker: { color: byRisk.map((r) => riskColor(r.risk.level)) }, text: byRisk.map((r) => r.risk.label),
-                     textposition: "inside", insidetextanchor: "start", hovertemplate: "%{y}: %{text}<extra></extra>", name: "Risk level" }]}
+                     textposition: "inside", insidetextanchor: "start", hovertemplate: "%{y}: %{text}<extra></extra>", name: tr("Risk level") }]}
             layout={baseLayout({ margin: { l: 96, r: 16, t: 8, b: 40 }, xaxis: { ...(baseLayout().xaxis as object), range: [0, 5],
-              tickvals: [1, 2, 3, 4, 5], ticktext: [...RISK_LABELS], title: axisTitle("estimated risk class") } })} />
-          <div className="mt-1 flex flex-wrap gap-1.5">{byRisk.map((r) => <RiskPill key={r.id} label={`${r.name}: ${r.risk.label}`} level={r.risk.level} />)}</div>
+              tickvals: [1, 2, 3, 4, 5], ticktext: RISK_LABELS.map((l) => tr(l)), title: axisTitle("estimated risk class") } })} />
+          <div className="mt-1 flex flex-wrap gap-1.5">{byRisk.map((r) => <RiskPill key={r.id} label={`${tr(r.name)}: ${tr(r.risk.label)}`} level={r.risk.level} />)}</div>
         </Card>
       </div>
       <Side rows={rows} a={rows.some((r) => r.id === a) ? a : "rajshahi"} b={b} setA={setA} setB={setB} />

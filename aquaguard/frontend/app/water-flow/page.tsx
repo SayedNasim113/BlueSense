@@ -32,6 +32,7 @@ import { ALL_LAYERS, LAYER_LABEL, type LayerKey, type Selection, useFlowStore, t
 import { useAppStore } from "@/lib/store";
 import { useVolumeUnit } from "@/lib/store/hooks";
 import type { FlowResponse, FlowState } from "@/lib/types/contract";
+import { tr } from "@/lib/i18n";
 
 const SPEEDS = [0.25, 0.5, 1, 1.5, 2, 3];
 const TABS = [
@@ -50,13 +51,13 @@ function CameraButtons({ hasSelection }: { hasSelection: boolean }) {
   const cameraCommand = useFlowStore((s) => s.cameraCommand);
   const b = "grid h-9 w-9 place-items-center rounded-lg text-ink transition hover:bg-light disabled:cursor-not-allowed disabled:opacity-40";
   return (
-    <div role="group" aria-label="Camera" className="absolute bottom-3 right-3 z-20 flex flex-col gap-0.5 rounded-xl border border-border bg-white/95 p-1 shadow-md">
-      <button type="button" className={b} aria-label="Reset view" title="Reset view" onClick={() => cameraCommand("reset")}><Home size={16} aria-hidden /></button>
-      <button type="button" className={b} aria-label="Zoom in" title="Zoom in" onClick={() => cameraCommand("zoomIn")}><ZoomIn size={16} aria-hidden /></button>
-      <button type="button" className={b} aria-label="Zoom out" title="Zoom out" onClick={() => cameraCommand("zoomOut")}><ZoomOut size={16} aria-hidden /></button>
-      <button type="button" className={b} aria-label="Rotate left" title="Rotate left" onClick={() => cameraCommand("left")}><RotateCcw size={16} aria-hidden /></button>
-      <button type="button" className={b} aria-label="Rotate right" title="Rotate right" onClick={() => cameraCommand("right")}><RotateCw size={16} aria-hidden /></button>
-      <button type="button" className={b} aria-label="Focus on the selected object" title="Focus on the selected object" disabled={!hasSelection}
+    <div role="group" aria-label={tr("Camera")} className="absolute bottom-3 right-3 z-20 flex flex-col gap-0.5 rounded-xl border border-border bg-white/95 p-1 shadow-md">
+      <button type="button" className={b} aria-label={tr("Reset view")} title={tr("Reset view")} onClick={() => cameraCommand("reset")}><Home size={16} aria-hidden /></button>
+      <button type="button" className={b} aria-label={tr("Zoom in")} title={tr("Zoom in")} onClick={() => cameraCommand("zoomIn")}><ZoomIn size={16} aria-hidden /></button>
+      <button type="button" className={b} aria-label={tr("Zoom out")} title={tr("Zoom out")} onClick={() => cameraCommand("zoomOut")}><ZoomOut size={16} aria-hidden /></button>
+      <button type="button" className={b} aria-label={tr("Rotate left")} title={tr("Rotate left")} onClick={() => cameraCommand("left")}><RotateCcw size={16} aria-hidden /></button>
+      <button type="button" className={b} aria-label={tr("Rotate right")} title={tr("Rotate right")} onClick={() => cameraCommand("right")}><RotateCw size={16} aria-hidden /></button>
+      <button type="button" className={b} aria-label={tr("Focus on the selected object")} title={tr("Focus on the selected object")} disabled={!hasSelection}
               onClick={() => cameraCommand("focus")}><Crosshair size={16} aria-hidden /></button>
     </div>
   );
@@ -68,18 +69,18 @@ function ObjectPicker() {
   const value = selection ? `${selection.kind}:${selection.id}` : "";
   return (
     <label className="flex min-w-0 items-center gap-1.5 text-[12.5px] text-muted">
-      <span className="sr-only sm:not-sr-only">Object</span>
-      <select aria-label="Select an object" value={value} className="min-w-0 max-w-[13rem] rounded-lg border border-control bg-white px-2 py-1 text-[12.5px] text-ink"
+      <span className="sr-only sm:not-sr-only">{tr("Object")}</span>
+      <select aria-label={tr("Select an object")} value={value} className="min-w-0 max-w-[13rem] rounded-lg border border-control bg-white px-2 py-1 text-[12.5px] text-ink"
               onChange={(e) => {
                 const [kind, id] = e.target.value.split(":");
                 select(kind ? ({ kind, id } as Selection) : null);
               }}>
-        <option value="">None selected</option>
-        <optgroup label="Facilities and zones">
-          {NODES.map((n) => <option key={n.id} value={`node:${n.id}`}>{n.label}</option>)}
+        <option value="">{tr("None selected")}</option>
+        <optgroup label={tr("Facilities and zones")}>
+          {NODES.map((n) => <option key={n.id} value={`node:${n.id}`}>{tr(n.label)}</option>)}
         </optgroup>
-        <optgroup label="Pipelines">
-          {PIPE_DEFS.map((p) => <option key={p.id} value={`pipe:${p.id}`}>{p.label}</option>)}
+        <optgroup label={tr("Pipelines")}>
+          {PIPE_DEFS.map((p) => <option key={p.id} value={`pipe:${p.id}`}>{tr(p.label)}</option>)}
         </optgroup>
       </select>
     </label>
@@ -92,26 +93,24 @@ function LayersMenu() {
   const pipeColour = useFlowStore((s) => s.pipeColour);
   const setPipeColour = useFlowStore((s) => s.setPipeColour);
   return (
-    <Popover label="Layers" panelLabel="Layers" align="right" width="w-64"
-             trigger={<span className="inline-flex items-center gap-1 text-[12.5px] font-medium text-ink"><Layers size={15} aria-hidden /> Layers</span>}>
+    <Popover label={tr("Layers")} panelLabel={tr("Layers")} align="right" width="w-64"
+             trigger={<span className="inline-flex items-center gap-1 text-[12.5px] font-medium text-ink"><Layers size={15} aria-hidden /> {tr("Layers")}</span>}>
       {() => (
         <fieldset className="space-y-1 p-1">
-          <legend className="mb-1 text-[12px] font-semibold uppercase tracking-wide text-muted">Show in the 3D view</legend>
+          <legend className="mb-1 text-[12px] font-semibold uppercase tracking-wide text-muted">{tr("Show in the 3D view")}</legend>
           {(Object.keys(LAYER_LABEL) as LayerKey[]).map((k) => (
             <label key={k} className="flex items-center gap-2 rounded px-1 py-0.5 text-[12.5px] text-ink hover:bg-light">
               <input type="checkbox" checked={layers[k]} onChange={() => toggleLayer(k)} className="h-4 w-4 accent-[#0868CC]" />
-              {LAYER_LABEL[k]}
+              {tr(LAYER_LABEL[k])}
             </label>
           ))}
           <div className="border-t border-border pt-2">
-            <p className="mb-1 text-[12px] font-semibold uppercase tracking-wide text-muted">Pipe colour</p>
-            <Segmented label="Pipe colour" value={pipeColour} onChange={setPipeColour}
-                       options={[{ value: "type", label: "By type" }, { value: "pressure", label: "By pressure" }]} />
+            <p className="mb-1 text-[12px] font-semibold uppercase tracking-wide text-muted">{tr("Pipe colour")}</p>
+            <Segmented label={tr("Pipe colour")} value={pipeColour} onChange={setPipeColour}
+                       options={[{ value: "type", label: tr("By type") }, { value: "pressure", label: tr("By pressure") }]} />
             {pipeColour === "pressure" && (
               <p className="mt-1 flex items-center gap-1.5 text-[11.5px] text-muted">
-                <span className="h-2.5 w-14 rounded" style={{ background: "linear-gradient(90deg,#CCEFEA,#0B5F58)" }} aria-hidden />
-                mean pressure 0 → 50 m (light → dark)
-              </p>
+                <span className="h-2.5 w-14 rounded" style={{ background: "linear-gradient(90deg,#CCEFEA,#0B5F58)" }} aria-hidden />{tr("mean pressure 0 → 50 m (light → dark)")}</p>
             )}
           </div>
         </fieldset>
@@ -131,13 +130,13 @@ function PanelTabs({ tab, setTab }: { tab: Tab; setTab: (t: Tab) => void }) {
     refs.current[n]?.focus();
   };
   return (
-    <div role="tablist" aria-label="Simulation panel" className="grid grid-cols-3 gap-1 border-b border-border p-1.5">
+    <div role="tablist" aria-label={tr("Simulation panel")} className="grid grid-cols-3 gap-1 border-b border-border p-1.5">
       {TABS.map((t, i) => (
         <button key={t.id} ref={(el) => { refs.current[i] = el; }} type="button" role="tab" id={`flow-tab-${t.id}`}
                 aria-selected={tab === t.id} aria-controls={tab === t.id ? `flow-panel-${t.id}` : undefined} tabIndex={tab === t.id ? 0 : -1}
                 onClick={() => setTab(t.id)} onKeyDown={(e) => onKey(e, i)}
                 className={`rounded-lg px-2 py-1.5 text-[13px] font-medium transition ${tab === t.id ? "bg-primary text-white" : "text-muted hover:bg-light hover:text-ink"}`}>
-          {t.label}
+          {tr(t.label)}
         </button>
       ))}
     </div>
@@ -205,19 +204,19 @@ export default function WaterFlow() {
   const shown = showing === "optimized" ? res?.optimized : res?.state;
   const enabledLayers = (Object.keys(ALL_LAYERS) as LayerKey[]).filter((k) => layers[k]).join(",");
   const viewOptions: { value: ViewMode; label: string }[] = [
-    { value: "3d", label: "3D view" }, { value: "schematic", label: "Schematic" }, { value: "table", label: "Data table" },
+    { value: "3d", label: tr("3D view") }, { value: "schematic", label: tr("Schematic") }, { value: "table", label: tr("Data table") },
   ];
   const threeD = view === "3d" && webgl !== false;
 
   return (
     <div className="space-y-4">
 
-      {err && <ErrorCard error={err} onRetry={() => setNonce((n) => n + 1)} title="The simulation could not run" />}
+      {err && <ErrorCard error={err} onRetry={() => setNonce((n) => n + 1)} title={tr("The simulation could not run")} />}
 
       <div className="card relative z-20 flex flex-wrap items-center gap-2 p-2.5">
-        <Segmented label="View" value={view} options={viewOptions} onChange={setView} />
+        <Segmented label={tr("View")} value={view} options={viewOptions} onChange={setView} />
         {res?.optimized && (
-          <div role="radiogroup" aria-label="Network state shown" className="inline-flex rounded-lg border border-control bg-white p-0.5 text-[12.5px]">
+          <div role="radiogroup" aria-label={tr("Network state shown")} className="inline-flex rounded-lg border border-control bg-white p-0.5 text-[12.5px]">
             {(["current", "optimized"] as const).map((v) => (
               <button key={v} type="button" role="radio" aria-checked={showing === v} onClick={() => setShowOptimized(v === "optimized")}
                       className={`rounded-md px-2.5 py-1 font-medium capitalize ${showing === v ? "bg-primary text-white" : "text-muted hover:text-ink"}`}>{v}</button>
@@ -226,14 +225,13 @@ export default function WaterFlow() {
         )}
         <ObjectPicker />
         <div className="flex flex-wrap items-center gap-2 lg:ml-auto">
-          <Button variant="secondary" onClick={() => setRunning(!running)} ariaLabel={running ? "Pause animation" : "Play animation"}>
-            {running ? <><Pause size={14} aria-hidden /> Pause</> : <><Play size={14} aria-hidden /> Play</>}
+          <Button variant="secondary" onClick={() => setRunning(!running)} ariaLabel={running ? tr("Pause animation") : tr("Play animation")}>
+            {running ? <><Pause size={14} aria-hidden /> {tr("Pause")}</> : <><Play size={14} aria-hidden /> {tr("Play")}</>}
           </Button>
-          <Button variant="secondary" onClick={() => { resetSimulation(); setTab("controls"); }} ariaLabel="Reset simulation">
-            <RotateCcw size={14} aria-hidden /> Reset
-          </Button>
+          <Button variant="secondary" onClick={() => { resetSimulation(); setTab("controls"); }} ariaLabel={tr("Reset simulation")}>
+            <RotateCcw size={14} aria-hidden /> {tr("Reset")}</Button>
           <div className="flex items-center gap-1.5">
-            <label htmlFor="flow-speed" className="whitespace-nowrap text-[12.5px] text-muted">Animation speed</label>
+            <label htmlFor="flow-speed" className="whitespace-nowrap text-[12.5px] text-muted">{tr("Animation speed")}</label>
             <input id="flow-speed" type="range" min={0} max={SPEEDS.length - 1} step={1} value={SPEEDS.indexOf(speed)}
                    aria-valuetext={`${speed} times`} onChange={(e) => setSpeed(SPEEDS[Number(e.target.value)])} className="w-20 accent-[#0868CC]" />
             <span className="w-9 text-[12.5px] tabular-nums text-ink">{speed}×</span>
@@ -241,7 +239,7 @@ export default function WaterFlow() {
           <LayersMenu />
           <button type="button" onClick={() => setLowPower(!lowPower)} aria-pressed={lowPower}
                   className="rounded-lg border border-control bg-white px-2.5 py-1 text-[12.5px] text-muted hover:text-ink">
-            {lowPower ? "Lite mode on" : "Lite mode"}
+            {lowPower ? tr("Lite mode on") : tr("Lite mode")}
           </button>
         </div>
       </div>
@@ -270,15 +268,11 @@ export default function WaterFlow() {
             {shown && view === "schematic" && <Schematic state={shown} />}
             {shown && view === "table" && <DataTable state={shown} />}
             {view !== "table" && (
-              <div className="pointer-events-none absolute right-3 top-3 z-20 rounded-md border border-primary/40 bg-white/95 px-2 py-0.5 text-[11.5px] font-semibold text-primary shadow-sm">
-                Conceptual simulation
-              </div>
+              <div className="pointer-events-none absolute right-3 top-3 z-20 rounded-md border border-primary/40 bg-white/95 px-2 py-0.5 text-[11.5px] font-semibold text-primary shadow-sm">{tr("Conceptual simulation")}</div>
             )}
             {threeD && shown && <CameraButtons hasSelection={!!selection} />}
             {threeD && shown && (
-              <p className="pointer-events-none absolute bottom-3 left-3 z-20 hidden rounded-md bg-white/90 px-2 py-1 text-[11.5px] text-muted shadow-sm sm:block">
-                Drag to rotate · right-drag or two fingers to pan · scroll or pinch to zoom · click an object for details
-              </p>
+              <p className="pointer-events-none absolute bottom-3 left-3 z-20 hidden rounded-md bg-white/90 px-2 py-1 text-[11.5px] text-muted shadow-sm sm:block">{tr("Drag to rotate · right-drag or two fingers to pan · scroll or pinch to zoom · click an object for details")}</p>
             )}
             {threeD && shown && (
               <InfoPanel state={shown} res={res} showing={showing} headingId="flow-info-desktop"
@@ -302,7 +296,7 @@ export default function WaterFlow() {
       </div>
 
       {shown && (
-        <section className="card space-y-3 p-3" aria-label="Simulation summary">
+        <section className="card space-y-3 p-3" aria-label={tr("Simulation summary")}>
           <KpiBar state={shown} />
           <div className="border-t border-border pt-2"><Legend /></div>
         </section>
@@ -314,11 +308,11 @@ export default function WaterFlow() {
       )}
 
       {res?.optimized && (
-        <Card title="Before vs after optimization" subtitle={`Delivered volume per destination and leakage (${displayUnit("m³/day")})`}>
-          <Plot filename="flow-before-after" volumeUnit="m³/day" ariaLabel="Delivered volumes and leakage before and after optimization" height={280}
+        <Card title={tr("Before vs after optimization")} subtitle={tr("Delivered volume per destination and leakage ({unit})", { unit: displayUnit("m³/day") })}>
+          <Plot filename="flow-before-after" volumeUnit="m³/day" ariaLabel={tr("Delivered volumes and leakage before and after optimization")} height={280}
             data={[
-              { type: "bar", name: "Current", x: [...res.state.destinations.map((d) => d.id), "leakage"], y: [...res.state.destinations.map((d) => d.deliveredDaily.value), (res.state.leakTotal.value ?? 0) * 86400], marker: { color: SERIES[1] }, hovertemplate: "%{y:,.0f} m³/day" },
-              { type: "bar", name: "Optimized", x: [...res.optimized.destinations.map((d) => d.id), "leakage"], y: [...res.optimized.destinations.map((d) => d.deliveredDaily.value), (res.optimized.leakTotal.value ?? 0) * 86400], marker: { color: SERIES[0] }, hovertemplate: "%{y:,.0f} m³/day" },
+              { type: "bar", name: tr("Current"), x: [...res.state.destinations.map((d) => d.id), "leakage"], y: [...res.state.destinations.map((d) => d.deliveredDaily.value), (res.state.leakTotal.value ?? 0) * 86400], marker: { color: SERIES[1] }, hovertemplate: "%{y:,.0f} m³/day" },
+              { type: "bar", name: tr("Optimized"), x: [...res.optimized.destinations.map((d) => d.id), "leakage"], y: [...res.optimized.destinations.map((d) => d.deliveredDaily.value), (res.optimized.leakTotal.value ?? 0) * 86400], marker: { color: SERIES[0] }, hovertemplate: "%{y:,.0f} m³/day" },
             ]}
             layout={baseLayout({ barmode: "group", bargap: 0.3, bargroupgap: 0.08, yaxis: { ...(baseLayout().yaxis as object), title: axisTitle("m³/day") } })} />
         </Card>

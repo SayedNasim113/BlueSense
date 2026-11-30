@@ -10,8 +10,10 @@ import { useEffect, useRef } from "react";
 import { createPortal } from "react-dom";
 import { focusables } from "@/components/ui/Overlay";
 import { useAppStore } from "@/lib/store";
+import { LanguageSwitcher } from "@/components/i18n/LanguageSwitcher";
 import { MODULES, SETTINGS } from "./nav";
 import { useShareQuery } from "./UrlSync";
+import { tr } from "@/lib/i18n";
 
 function NavItem({ href, label, Icon, active, collapsed, onNavigate }: {
   href: string; label: string; Icon: typeof Droplets; active: boolean; collapsed: boolean; onNavigate?: () => void;
@@ -21,15 +23,15 @@ function NavItem({ href, label, Icon, active, collapsed, onNavigate }: {
       href={href}
       onClick={onNavigate}
       aria-current={active ? "page" : undefined}
-      aria-label={collapsed ? label : undefined}
-      title={collapsed ? label : undefined}
+      aria-label={collapsed ? tr(label) : undefined}
+      title={collapsed ? tr(label) : undefined}
       className={`group relative flex items-center gap-3 rounded-xl px-3 py-2 text-[13.5px] font-medium transition ${
         active ? "bg-white text-primary-dark shadow-sm" : "text-white hover:bg-white/15"
       } ${collapsed ? "justify-center px-0" : ""}`}
     >
       {active && !collapsed && <span className="absolute -left-2 top-1.5 bottom-1.5 w-1 rounded-r bg-white" aria-hidden />}
       <Icon size={18} aria-hidden className="shrink-0" />
-      {!collapsed && <span className="truncate">{label}</span>}
+      {!collapsed && <span className="truncate">{tr(label)}</span>}
     </Link>
   );
 }
@@ -42,37 +44,38 @@ export function SidebarContent({ collapsed, onNavigate, onToggle }: {
   return (
     <div className="sidebar-content on-blue flex h-full flex-col">
       <div className={`flex shrink-0 gap-2 px-3 py-4 ${collapsed ? "flex-col items-center" : "items-center"} ${onToggle ? "" : "pr-10"}`}>
-        <Link href={`/command-center${qs}`} onClick={onNavigate} title="BlueSense home"
+        <Link href={`/command-center${qs}`} onClick={onNavigate} title={tr("BlueSense home")}
               className={`flex min-w-0 items-center gap-2.5 rounded-xl focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-white ${collapsed ? "justify-center" : "flex-1"}`}>
           <span className="grid h-9 w-9 shrink-0 place-items-center rounded-xl bg-white text-primary shadow-sm">
             <Droplets size={19} aria-hidden />
           </span>
-          {collapsed && <span className="sr-only">BlueSense</span>}
+          {collapsed && <span className="sr-only">{tr("BlueSense")}</span>}
           {!collapsed && (
             <span className="min-w-0 leading-tight">
-              <span className="block truncate text-[15px] font-semibold text-white">BlueSense</span>
-              <span className="block truncate text-[11.5px] text-white/90">Water intelligence · Bangladesh</span>
+              <span className="block truncate text-[15px] font-semibold text-white">{tr("BlueSense")}</span>
+              <span className="block truncate text-[11.5px] text-white/90">{tr("Water intelligence · Bangladesh")}</span>
             </span>
           )}
-          <span className="sr-only"> home</span>
+          <span className="sr-only"> {tr("home")}</span>
         </Link>
         {onToggle && (
           <button type="button" onClick={onToggle} aria-expanded={!collapsed}
-                  aria-label={collapsed ? "Expand sidebar" : "Collapse sidebar"}
-                  title={collapsed ? "Expand sidebar" : "Collapse sidebar"}
+                  aria-label={collapsed ? tr("Expand sidebar") : tr("Collapse sidebar")}
+                  title={collapsed ? tr("Expand sidebar") : tr("Collapse sidebar")}
                   className="grid h-8 w-8 shrink-0 place-items-center rounded-lg text-white/90 transition-colors hover:bg-white/15 hover:text-white focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-white">
             {collapsed ? <ChevronsRight size={18} aria-hidden /> : <ChevronsLeft size={18} aria-hidden />}
           </button>
         )}
       </div>
-      <nav aria-label="Modules" className="flex-1 space-y-1 overflow-y-auto px-2.5">
+      <nav aria-label={tr("Modules")} className="flex-1 space-y-1 overflow-y-auto px-2.5">
         {MODULES.filter((m) => m.href !== "/copilot").map((m) => (
-          <NavItem key={m.href} href={`${m.href}${qs}`} label={m.label} Icon={m.icon} active={pathname.startsWith(m.href)}
+          <NavItem key={m.href} href={`${m.href}${qs}`} label={tr(m.label)} Icon={m.icon} active={pathname.startsWith(m.href)}
                    collapsed={collapsed} onNavigate={onNavigate} />
         ))}
         <div className="my-2 border-t border-white/20" />
-        <NavItem href={`${SETTINGS.href}${qs}`} label={SETTINGS.label} Icon={SETTINGS.icon} active={pathname.startsWith(SETTINGS.href)}
+        <NavItem href={`${SETTINGS.href}${qs}`} label={tr(SETTINGS.label)} Icon={SETTINGS.icon} active={pathname.startsWith(SETTINGS.href)}
                  collapsed={collapsed} onNavigate={onNavigate} />
+        <LanguageSwitcher variant="sidebar" collapsed={collapsed} />
       </nav>
     </div>
   );
@@ -109,10 +112,10 @@ export function MobileDrawer({ open, onClose }: { open: boolean; onClose: () => 
   }, [open]);
   if (!open || typeof document === "undefined") return null;
   return createPortal(
-    <div className="fixed inset-0 z-50 md:hidden" role="dialog" aria-modal="true" aria-label="Navigation">
-      <button className="absolute inset-0 bg-ink/35" aria-label="Close navigation" onClick={onClose} />
+    <div className="fixed inset-0 z-50 md:hidden" role="dialog" aria-modal="true" aria-label={tr("Navigation")}>
+      <button className="absolute inset-0 bg-ink/35" aria-label={tr("Close navigation")} onClick={onClose} />
       <div ref={ref} className="sidebar-blue animate-slide-in absolute inset-y-0 left-0 w-[270px] shadow-xl">
-        <button onClick={onClose} aria-label="Close navigation" className="on-blue absolute right-2 top-4 rounded-md p-1.5 text-white hover:bg-white/15">
+        <button onClick={onClose} aria-label={tr("Close navigation")} className="on-blue absolute right-2 top-4 rounded-md p-1.5 text-white hover:bg-white/15">
           <X size={18} aria-hidden />
         </button>
         <SidebarContent collapsed={false} onNavigate={onClose} />

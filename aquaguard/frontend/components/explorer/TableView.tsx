@@ -14,6 +14,7 @@ import { useApi } from "@/lib/api/useApi";
 import { num, signed, type SortKey, sortRows } from "@/lib/explorer/analysis";
 import { downloadText, fmtMeasure, toCsv } from "@/lib/format";
 import type { MapLayersResponse } from "@/lib/types/contract";
+import { tr } from "@/lib/i18n";
 
 const COLS: { key: SortKey | null; label: string; right?: boolean }[] = [
   { key: "name", label: "Region" },
@@ -45,7 +46,7 @@ export function TableView({ selectedDivision, onSelect, values }: {
     .filter((v) => !q.trim() || `${v.name} ${values?.[v.divisionId]?.name ?? ""}`.toLowerCase().includes(q.trim().toLowerCase()))
     .sort((a, b) => a.name.localeCompare(b.name)), [values, q]);
 
-  if (ov.error) return <ErrorCard error={ov.error} onRetry={ov.retry} title="Table data unavailable" />;
+  if (ov.error) return <ErrorCard error={ov.error} onRetry={ov.retry} title={tr("Table data unavailable")} />;
   if (!ov.data) return <Skeleton className="h-[420px] w-full" />;
   const toggle = (key: SortKey) => setSort((s) => (s?.key !== key ? { key, dir: -1 } : s.dir === -1 ? { key, dir: 1 } : null));
   const csv = () => downloadText("aquaguard-divisions.csv", toCsv([
@@ -55,32 +56,29 @@ export function TableView({ selectedDivision, onSelect, values }: {
       r.drynessZ?.toFixed(2), r.risk.label, r.risk.dryStressRatio.toFixed(3)]),
   ]));
   return (
-    <Card title="Data table" subtitle={`Values from /api/explorer/overview · normal ${ov.data.data.normal}`}
+    <Card title={tr("Data table")} subtitle={tr("Values from /api/explorer/overview · normal {normal}", { normal: ov.data.data.normal })}
           actions={<DataStatusBadge info={fromMeta(ov.data.meta)} compact />}>
       <div className="mb-3 flex flex-wrap items-center gap-2">
-        <Segmented label="Table" value={tab} onChange={setTab}
-                   options={[{ value: "regions", label: "Divisions & national" }, { value: "districts", label: "Districts (reference)" }]} />
+        <Segmented label={tr("Table")} value={tab} onChange={setTab}
+                   options={[{ value: "regions", label: tr("Divisions & national") }, { value: "districts", label: tr("Districts (reference)") }]} />
         {tab === "regions" ? (
           <>
-            <label className="flex items-center gap-1.5 text-[12.5px] text-muted">Show
-              <select value={show} onChange={(e) => setShow(e.target.value as "all" | "divisions")} className="rounded-lg border border-control bg-white px-2 py-1 text-[12.5px] text-ink">
-                <option value="all">Bangladesh and divisions</option><option value="divisions">Divisions only</option>
+            <label className="flex items-center gap-1.5 text-[12.5px] text-muted">{tr("Show")}<select value={show} onChange={(e) => setShow(e.target.value as "all" | "divisions")} className="rounded-lg border border-control bg-white px-2 py-1 text-[12.5px] text-ink">
+                <option value="all">{tr("Bangladesh and divisions")}</option><option value="divisions">{tr("Divisions only")}</option>
               </select>
             </label>
             <button type="button" onClick={csv} className="ml-auto inline-flex items-center gap-1 rounded-lg border border-control bg-white px-2.5 py-1 text-[12.5px] hover:bg-light">
-              <Download size={13} aria-hidden /> CSV
-            </button>
+              <Download size={13} aria-hidden /> {tr("CSV")}</button>
           </>
         ) : (
-          <label className="flex min-w-0 flex-1 items-center gap-1.5 text-[12.5px] text-muted">Filter
-            <input type="search" value={q} onChange={(e) => setQ(e.target.value)} placeholder="District or division"
+          <label className="flex min-w-0 flex-1 items-center gap-1.5 text-[12.5px] text-muted">{tr("Filter")}<input type="search" value={q} onChange={(e) => setQ(e.target.value)} placeholder={tr("District or division")}
                    className="min-w-0 flex-1 rounded-lg border border-control px-2 py-1 text-[12.5px] text-ink" />
           </label>
         )}
       </div>
       {tab === "regions" ? (
         <div className="overflow-x-auto">
-          <table className="w-full min-w-[860px] text-[12.5px]" aria-label="Divisions and Bangladesh: water indicators" data-testid="explorer-table">
+          <table className="w-full min-w-[860px] text-[12.5px]" aria-label={tr("Divisions and Bangladesh: water indicators")} data-testid="explorer-table">
             <thead className="bg-light text-left text-muted">
               <tr>
                 {COLS.map((c) => {
@@ -91,9 +89,9 @@ export function TableView({ selectedDivision, onSelect, values }: {
                         className={`px-2.5 py-2 font-medium ${c.right ? "text-right" : ""}`}>
                       {c.key ? (
                         <button type="button" onClick={() => toggle(c.key!)} className="inline-flex items-center gap-1 whitespace-nowrap hover:text-ink">
-                          {c.label} <Icon size={12} aria-hidden />
+                          {tr(c.label)} <Icon size={12} aria-hidden />
                         </button>
-                      ) : c.label}
+                      ) : tr(c.label)}
                     </th>
                   );
                 })}
@@ -107,7 +105,7 @@ export function TableView({ selectedDivision, onSelect, values }: {
                       onKeyDown={(e) => { if (e.key === "Enter" || e.key === " ") { e.preventDefault(); onSelect(r.id); } }}
                       className={`cursor-pointer border-b border-border/70 outline-none focus-visible:bg-primary-soft ${on ? "bg-[#FEF3C7]" : "hover:bg-light"}`}>
                     <th scope="row" className="whitespace-nowrap px-2.5 py-1.5 text-left font-medium text-ink">
-                      {r.name}{r.level === "national" && <span className="ml-1 text-[11px] font-normal text-muted">(national)</span>}
+                      {r.name}{r.level === "national" && <span className="ml-1 text-[11px] font-normal text-muted">{tr("(national)")}</span>}
                     </th>
                     <td className="px-2.5 text-right tabular-nums">{num(r.area)}</td>
                     <td className="px-2.5 text-right tabular-nums">{r.districts}</td>
@@ -115,7 +113,7 @@ export function TableView({ selectedDivision, onSelect, values }: {
                     <td className="whitespace-nowrap px-2.5 text-right tabular-nums">{r.last12 ? `${num(r.last12.rain)} mm (${signed(r.last12.rainDeparturePct, 0, "%")})` : "—"}</td>
                     <td className="whitespace-nowrap px-2.5 text-right tabular-nums">{r.last12 ? `${num(r.last12.tmean, 1)} °C (${signed(r.last12.tmeanAnomaly, 1)})` : "—"}</td>
                     <td className="whitespace-nowrap px-2.5 text-right tabular-nums">{r.drynessZ !== null ? `${signed(r.drynessZ, 2)} · ${r.drynessClass ?? "—"}` : "—"}</td>
-                    <td className="whitespace-nowrap px-2.5 py-1"><RiskPill label={r.risk.label} level={r.risk.level} /></td>
+                    <td className="whitespace-nowrap px-2.5 py-1"><RiskPill label={tr(r.risk.label)} level={r.risk.level} /></td>
                   </tr>
                 );
               })}
@@ -125,15 +123,15 @@ export function TableView({ selectedDivision, onSelect, values }: {
         </div>
       ) : (
         <div className="max-h-[480px] overflow-auto">
-          <table className="w-full min-w-[520px] text-[12.5px]" aria-label="Districts: geography only">
+          <table className="w-full min-w-[520px] text-[12.5px]" aria-label={tr("Districts: geography only")}>
             <thead className="sticky top-0 bg-light text-left text-muted"><tr>
-              <th scope="col" className="px-2.5 py-2 font-medium">District</th><th scope="col" className="px-2.5 font-medium">Division</th>
-              <th scope="col" className="px-2.5 text-right font-medium">Area</th><th scope="col" className="px-2.5 text-right font-medium">Population (2022)</th>
+              <th scope="col" className="px-2.5 py-2 font-medium">{tr("District")}</th><th scope="col" className="px-2.5 font-medium">{tr("Division")}</th>
+              <th scope="col" className="px-2.5 text-right font-medium">{tr("Area")}</th><th scope="col" className="px-2.5 text-right font-medium">{tr("Population (2022)")}</th>
             </tr></thead>
             <tbody>
               {districts.map((v) => (
                 <tr key={v.regionId} className="border-b border-border/70">
-                  <th scope="row" className="px-2.5 py-1.5 text-left font-medium">{v.name}</th>
+                  <th scope="row" className="px-2.5 py-1.5 text-left font-medium">{tr(v.name)}</th>
                   <td className="px-2.5">{values?.[v.divisionId]?.name ?? v.divisionId}</td>
                   <td className="px-2.5 text-right tabular-nums">{fmtMeasure(v.area)}</td>
                   <td className="px-2.5 text-right tabular-nums">{fmtMeasure(v.population)}</td>
@@ -141,7 +139,7 @@ export function TableView({ selectedDivision, onSelect, values }: {
               ))}
             </tbody>
           </table>
-          <p className="mt-2 text-[11.5px] text-muted">{districts.length} districts. Reference geography only (geoBoundaries area, HDX population): BlueSense has no district-level water data.</p>
+          <p className="mt-2 text-[11.5px] text-muted">{tr("{n} districts. Reference geography only (geoBoundaries area, HDX population): BlueSense has no district-level water data.", { n: districts.length })}</p>
         </div>
       )}
     </Card>

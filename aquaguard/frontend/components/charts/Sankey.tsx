@@ -12,6 +12,7 @@ import { useVolumeUnit } from "@/lib/store/hooks";
 import type { BudgetState } from "@/lib/types/contract";
 import { DataTable } from "./Plot";
 import { FLOW_COLOR, NEUTRAL, SECTOR_COLOR } from "./theme";
+import { tr } from "@/lib/i18n";
 
 export type FlowNode = {
   id: string;
@@ -110,23 +111,22 @@ export function Sankey({ nodes, links, unit, total, totalLabel, height = 380, fi
         <button type="button" onClick={() => setAsTable((v) => !v)} aria-pressed={asTable}
                 className="inline-flex items-center gap-1 rounded-md px-2 py-1 text-[12px] font-medium text-muted transition hover:bg-light hover:text-ink">
           {asTable ? <BarChart3 size={13} aria-hidden /> : <Table2 size={13} aria-hidden />}
-          {asTable ? "View as chart" : "View as table"}
+          {asTable ? tr("View as chart") : tr("View as table")}
         </button>
         {!asTable && (
-          <button type="button" onClick={downloadPng} className="inline-flex items-center gap-1 rounded-md px-2 py-1 text-[12px] text-muted transition hover:bg-light" aria-label="Download Sankey as PNG">
-            <Download size={13} aria-hidden /> PNG
-          </button>
+          <button type="button" onClick={downloadPng} className="inline-flex items-center gap-1 rounded-md px-2 py-1 text-[12px] text-muted transition hover:bg-light" aria-label={tr("Download Sankey as PNG")}>
+            <Download size={13} aria-hidden /> {tr("PNG")}</button>
         )}
       </div>
       {asTable ? (
-        <DataTable caption={caption} head={["From", "To", displayUnit, `Share of ${totalLabel}`, ...(hasDetail ? ["Reference"] : [])]}
+        <DataTable caption={caption} head={[tr("From"), tr("To"), displayUnit, `Share of ${totalLabel}`, ...(hasDetail ? [tr("Reference")] : [])]}
                    rows={links.map((l) => {
                      const v = l.value ?? null;
                      return [lab(l.source), lab(l.target), v === null ? null : convertVolume(v, unit, preference).v,
                        v === null ? null : pct(v), ...(hasDetail ? [byId.get(l.target)?.detail ?? null] : [])];
                    })} />
       ) : (
-        <div className="overflow-x-auto" tabIndex={0} role="region" aria-label={`${caption} (scrollable)`}>
+        <div className="overflow-x-auto" tabIndex={0} role="region" aria-label={tr("{caption} (scrollable)", { caption })}>
           <svg ref={svgRef} viewBox={`0 0 ${width} ${height}`} width="100%" style={{ minWidth: 560 }} role="img" aria-label={ariaLabel}
                xmlns="http://www.w3.org/2000/svg" fontFamily="Inter, system-ui, sans-serif">
             <g fill="none">
@@ -137,14 +137,14 @@ export function Sankey({ nodes, links, unit, total, totalLabel, height = 380, fi
                 return (
                   <path key={i} d={sankeyLinkHorizontal()(l as never) ?? undefined} stroke={linkColor(s, t)}
                         strokeOpacity={hover?.key === key ? 0.6 : 0.32} strokeWidth={Math.max(1, l.width ?? 1)}
-                        onMouseMove={(e) => place(e, `${s.label} → ${t.label}: ${qty(l.value)} (${pct(l.value)} of ${totalLabel})${t.detail ? ` · ${t.detail}` : ""}`, key)}
+                        onMouseMove={(e) => place(e, `${tr(s.label)} → ${tr(t.label)}: ${qty(l.value)} (${pct(l.value)} of ${totalLabel})${t.detail ? ` · ${t.detail}` : ""}`, key)}
                         onMouseLeave={() => setHover(null)} />
                 );
               })}
             </g>
             {shown.map((nd) => {
               const key = `node:${nd.id}`;
-              const text = `${nd.label}: ${qty(nd.value)} (${pct(nd.value)} of ${totalLabel})${nd.detail ? ` · ${nd.detail}` : ""}${onNodeClick ? " · click for details" : ""}`;
+              const text = `${tr(nd.label)}: ${qty(nd.value)} (${pct(nd.value)} of ${totalLabel})${nd.detail ? ` · ${nd.detail}` : ""}${onNodeClick ? " · click for details" : ""}`;
               return (
                 <g key={nd.id} data-node={nd.id} onClick={onNodeClick ? () => onNodeClick(nd.id) : undefined}
                    style={onNodeClick ? { cursor: "pointer" } : undefined}
@@ -165,7 +165,7 @@ export function Sankey({ nodes, links, unit, total, totalLabel, height = 380, fi
           {hover.text}
         </div>
       )}
-      <ul className="mt-2 flex flex-wrap gap-1.5" aria-label={onNodeClick ? "Budget parts (open details)" : "Legend"}>
+      <ul className="mt-2 flex flex-wrap gap-1.5" aria-label={onNodeClick ? tr("Budget parts (open details)") : tr("Legend")}>
         {nodes.map((n) => {
           const swatch = <span className="inline-block h-2.5 w-2.5 shrink-0 rounded-sm" style={{ background: n.color }} aria-hidden />;
           return (
@@ -173,10 +173,10 @@ export function Sankey({ nodes, links, unit, total, totalLabel, height = 380, fi
               {onNodeClick ? (
                 <button type="button" onClick={() => onNodeClick(n.id)}
                         className="inline-flex items-center gap-1.5 rounded-full border border-border bg-white px-2.5 py-1 text-[12px] text-ink transition hover:border-primary hover:bg-primary-soft">
-                  {swatch}{n.label}
+                  {swatch}{tr(n.label)}
                 </button>
               ) : (
-                <span className="inline-flex items-center gap-1.5 px-1 text-[12px] text-muted">{swatch}{n.label}</span>
+                <span className="inline-flex items-center gap-1.5 px-1 text-[12px] text-muted">{swatch}{tr(n.label)}</span>
               )}
             </li>
           );
@@ -193,7 +193,7 @@ function NodeLabel({ nd, side, value }: { nd: Required<N>; side: "left" | "right
   if (side === "right") {
     return (
       <text x={nd.x1 + 6} y={cy} dy="0.35em" fontSize={12} fill={NEUTRAL.ink} {...HALO}>
-        {nd.label}<tspan fill={NEUTRAL.muted}> {value}</tspan>
+        {tr(nd.label)}<tspan fill={NEUTRAL.muted}> {value}</tspan>
       </text>
     );
   }
@@ -201,7 +201,7 @@ function NodeLabel({ nd, side, value }: { nd: Required<N>; side: "left" | "right
   const y = side === "left" ? cy - 7 : nd.y0 - 22;
   return (
     <text x={x} y={y} dy="0.35em" fontSize={12} fill={NEUTRAL.ink} textAnchor={side === "left" ? "end" : "middle"} {...HALO}>
-      <tspan x={x}>{nd.label}</tspan>
+      <tspan x={x}>{tr(nd.label)}</tspan>
       <tspan x={x} dy={15} fill={NEUTRAL.muted}>{value}</tspan>
     </text>
   );
@@ -216,7 +216,7 @@ export function SankeyChart({ state, height = 380, filename, onNodeClick }: { st
   const links: FlowLink[] = state.links.map((l) => ({ source: l.source, target: l.target, value: l.value.value ?? null }));
   return (
     <Sankey nodes={nodes} links={links} unit="MCM" total={state.supply.value ?? null} totalLabel="total available" height={height}
-            filename={filename} caption="Water budget flows (monthly model)" onNodeClick={onNodeClick} labelSpace={330} leftSpace={170}
-            ariaLabel="Water budget Sankey diagram: surface water and groundwater to total available, then to sectors, distribution losses and storage" />
+            filename={filename} caption={tr("Water budget flows (monthly model)")} onNodeClick={onNodeClick} labelSpace={330} leftSpace={170}
+            ariaLabel={tr("Water budget Sankey diagram: surface water and groundwater to total available, then to sectors, distribution losses and storage")} />
   );
 }

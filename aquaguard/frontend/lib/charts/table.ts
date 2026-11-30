@@ -1,4 +1,5 @@
 /** Table view of chart data ("View as table", master prompt §5): one row per x (or category), one column per trace. */
+import { tr } from "@/lib/i18n";
 
 export interface ChartTable {
   head: string[];
@@ -38,7 +39,7 @@ export function tracesToTable(data: unknown[], keyLabel = "x"): ChartTable | nul
       col.set(ks, v[j]);
     });
     cols.push(col);
-    head.push(t.name || `Series ${i + 1}`);
+    head.push(t.name || tr("Series {n}", { n: i + 1 }));
   });
   return { head, rows: keys.map((k) => [k, ...cols.map((c) => cell(c.get(k)))]) };
 }

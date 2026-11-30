@@ -12,6 +12,7 @@ import { toast } from "@/components/ui/Toast";
 import { api } from "@/lib/api/client";
 import { useApi } from "@/lib/api/useApi";
 import { DEFAULT_PREFS, type MotionPref, type VolumeUnit, useAppStore } from "@/lib/store";
+import { tr } from "@/lib/i18n";
 
 function Radio<T extends string>({ name, value, current, label, help, onChange }: {
   name: string; value: T; current: T; label: string; help?: string; onChange: (v: T) => void;
@@ -38,13 +39,13 @@ export default function SettingsPage() {
   return (
     <div className="space-y-5">
       <div className="grid gap-5 lg:grid-cols-2">
-        <Card title="Units" subtitle="Water volumes in values, tables and chart axes update across the application">
+        <Card title={tr("Units")} subtitle={tr("Water volumes in values, tables and chart axes update across the application")}>
           <fieldset>
-            <legend className="sr-only">Water volume unit</legend>
+            <legend className="sr-only">{tr("Water volume unit")}</legend>
             {([
-              ["native", "As published", "Each source's own unit: AQUASTAT km³/yr, model results in MCM"],
-              ["MCM", "MCM (million m³)", "1 km³ = 1,000 MCM"],
-              ["km3", "km³ (billion m³)", "1,000 MCM = 1 km³"],
+              ["native", tr("As published"), tr("Each source's own unit: AQUASTAT km³/yr, model results in MCM")],
+              ["MCM", tr("MCM (million m³)"), "1 km³ = 1,000 MCM"],
+              ["km3", tr("km³ (billion m³)"), "1,000 MCM = 1 km³"],
             ] as [VolumeUnit, string, string][]).map(([v, l, h]) => (
               <Radio key={v} name="volume" value={v} current={prefs.volumeUnit} label={l} help={h}
                      onChange={(x) => { setPrefs({ volumeUnit: x }); saved(`Volumes are now shown as ${l}.`); }} />
@@ -52,29 +53,29 @@ export default function SettingsPage() {
           </fieldset>
         </Card>
 
-        <Card title="Default region" subtitle="Updates the active region immediately and is used for links without a region">
+        <Card title={tr("Default region")} subtitle={tr("Updates the active region immediately and is used for links without a region")}>
           <div className="flex flex-wrap items-center gap-2">
-            <label htmlFor="default-region" className="text-[13px] text-muted">Default region</label>
+            <label htmlFor="default-region" className="text-[13px] text-muted">{tr("Default region")}</label>
             <select id="default-region" value={prefs.defaultRegion} disabled={!regions.data}
                     onChange={(e) => { setPrefs({ defaultRegion: e.target.value }); saved("Default region updated."); }}
                     className="rounded-lg border bg-white px-2 py-1.5 text-[13px] text-ink">
               {regions.data ? (
                 <>
-                  <option value={regions.data.country.id}>Bangladesh (national)</option>
-                  {regions.data.divisions.map((d) => <option key={d.id} value={d.id}>{d.name}</option>)}
+                  <option value={regions.data.country.id}>{tr("Bangladesh (national)")}</option>
+                  {regions.data.divisions.map((d) => <option key={d.id} value={d.id}>{tr(d.name)}</option>)}
                 </>
-              ) : <option value={prefs.defaultRegion}>Loading…</option>}
+              ) : <option value={prefs.defaultRegion}>{tr("Loading…")}</option>}
             </select>
           </div>
         </Card>
 
-        <Card title="Motion and transparency" subtitle="Accessibility preferences for this browser">
+        <Card title={tr("Motion and transparency")} subtitle={tr("Accessibility preferences for this browser")}>
           <fieldset>
-            <legend className="mb-1 text-[12.5px] font-medium text-muted">Animations</legend>
+            <legend className="mb-1 text-[12.5px] font-medium text-muted">{tr("Animations")}</legend>
             {([
-              ["system", "Follow the system setting", "Uses your operating system's reduce-motion preference"],
-              ["reduce", "Reduce motion", "Turns off transitions and animations"],
-              ["allow", "Allow motion", "Short (150-250 ms) transitions"],
+              ["system", tr("Follow the system setting"), tr("Uses your operating system's reduce-motion preference")],
+              ["reduce", tr("Reduce motion"), tr("Turns off transitions and animations")],
+              ["allow", tr("Allow motion"), tr("Short (150-250 ms) transitions")],
             ] as [MotionPref, string, string][]).map(([v, l, h]) => (
               <Radio key={v} name="motion" value={v} current={prefs.motion} label={l} help={h}
                      onChange={(x) => { setPrefs({ motion: x }); saved("Motion preference updated."); }} />
@@ -84,37 +85,31 @@ export default function SettingsPage() {
             <input type="checkbox" checked={prefs.reduceTransparency} className="mt-1 accent-[var(--color-primary)]"
                    onChange={(e) => { setPrefs({ reduceTransparency: e.target.checked }); saved("Transparency preference updated."); }} />
             <span>
-              <span className="block text-[13.5px] font-medium text-ink">Reduce transparency</span>
-              <span className="block text-[12.5px] text-muted">Solid white surfaces instead of frosted glass</span>
+              <span className="block text-[13.5px] font-medium text-ink">{tr("Reduce transparency")}</span>
+              <span className="block text-[12.5px] text-muted">{tr("Solid white surfaces instead of frosted glass")}</span>
             </span>
           </label>
         </Card>
 
-        <Card title="Reset" subtitle="Restore the default preferences">
-          <p className="mb-3 text-[13px] text-muted">Units, default region, motion and transparency go back to their defaults. Data is not affected.</p>
+        <Card title={tr("Reset")} subtitle={tr("Restore the default preferences")}>
+          <p className="mb-3 text-[13px] text-muted">{tr("Units, default region, motion and transparency go back to their defaults. Data is not affected.")}</p>
           <button type="button" onClick={() => setConfirm(true)}
-                  className="rounded-lg border border-control bg-white px-3 py-1.5 text-[13px] font-medium text-ink transition hover:bg-light">
-            Reset preferences…
-          </button>
+                  className="rounded-lg border border-control bg-white px-3 py-1.5 text-[13px] font-medium text-ink transition hover:bg-light">{tr("Reset preferences…")}</button>
         </Card>
 
-        <Card title="Docs & Pitch">
-          <p className="mb-3 text-[13px] text-muted">Live pitch deck, technical docs and system status.</p>
+        <Card title={tr("Docs & Pitch")}>
+          <p className="mb-3 text-[13px] text-muted">{tr("Live pitch deck, technical docs and system status.")}</p>
           <div className="flex flex-wrap gap-2">
             <Link href={DOCS.href}
-                  className="rounded-lg border border-control bg-white px-3 py-1.5 text-[13px] font-medium text-ink transition hover:bg-light">
-              Open Docs
-            </Link>
+                  className="rounded-lg border border-control bg-white px-3 py-1.5 text-[13px] font-medium text-ink transition hover:bg-light">{tr("Open Docs")}</Link>
             <Link href={`${DOCS.href}/admin`}
-                  className="rounded-lg border border-control bg-white px-3 py-1.5 text-[13px] font-medium text-ink transition hover:bg-light">
-              Docs admin
-            </Link>
+                  className="rounded-lg border border-control bg-white px-3 py-1.5 text-[13px] font-medium text-ink transition hover:bg-light">{tr("Docs admin")}</Link>
           </div>
         </Card>
       </div>
 
-      <ConfirmDialog open={confirm} title="Reset preferences?" confirmLabel="Reset"
-                     message="Units, default region, motion and transparency return to their defaults in this browser."
+      <ConfirmDialog open={confirm} title={tr("Reset preferences?")} confirmLabel={tr("Reset")}
+                     message={tr("Units, default region, motion and transparency return to their defaults in this browser.")}
                      onCancel={() => setConfirm(false)}
                      onConfirm={() => { setPrefs({ ...DEFAULT_PREFS }); setConfirm(false); saved("Preferences reset."); }} />
     </div>

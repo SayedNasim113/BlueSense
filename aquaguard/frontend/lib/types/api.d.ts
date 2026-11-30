@@ -1001,6 +1001,8 @@ export interface components {
             history?: components["schemas"]["ChatTurn"][];
             /** Clientid */
             clientId?: string | null;
+            /** Lang */
+            lang?: ("en" | "bn") | null;
         };
         /** CopilotResponse */
         CopilotResponse: {
@@ -1010,7 +1012,7 @@ export interface components {
              * Mode
              * @enum {string}
              */
-            mode: "llm" | "fallback";
+            mode: "llm" | "fallback" | "smalltalk";
             /** References */
             references: components["schemas"]["CopilotReference"][];
             /** Intent */

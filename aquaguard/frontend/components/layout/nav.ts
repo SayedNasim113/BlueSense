@@ -1,6 +1,7 @@
 import {
   BookOpen, Bot, BrainCircuit, Globe2, LayoutDashboard, Settings, Sprout, Waves, Workflow, SlidersHorizontal,
 } from "lucide-react";
+import { tr } from "@/lib/i18n";
 
 export const MODULES = [
   { href: "/command-center", label: "Command Center", short: "Overview", icon: LayoutDashboard, desc: "KPIs, risk map, alerts and regional comparison" },
@@ -20,7 +21,7 @@ export const DOCS = { href: "/docs", label: "Docs & Pitch", short: "Docs", icon:
 
 export function titleFor(pathname: string): string {
   const m = MODULES.find((x) => pathname.startsWith(x.href));
-  if (m) return m.label;
-  if (pathname.startsWith("/settings")) return "Settings";
+  if (m) return tr(m.label);
+  if (pathname.startsWith("/settings")) return tr("Settings");
   return "BlueSense";
 }

@@ -19,6 +19,7 @@ import { riskColor } from "@/lib/format";
 import type { RegionValues } from "@/lib/types/contract";
 import { type LayerState, TERRAIN_EXAGGERATION } from "./layers";
 import { EMPTY_FC, graceColorExpression } from "./overlays";
+import { tr } from "@/lib/i18n";
 
 export { DEFAULT_LAYERS, type LayerState, TERRAIN_EXAGGERATION } from "./layers";
 
@@ -459,5 +460,5 @@ export function BangladeshMap({ divisions, districts, values, layers, selected, 
     if (resetSignal > 0) map.current?.easeTo({ ...HOME, duration: 800 });
   }, [resetSignal]);
 
-  return <div ref={el} style={{ height }} className="w-full overflow-hidden rounded-xl" aria-label="Map of Bangladesh" role="region" />;
+  return <div ref={el} style={{ height }} className="w-full overflow-hidden rounded-xl" aria-label={tr("Map of Bangladesh")} role="region" />;
 }

@@ -9,6 +9,7 @@ import { DEST_STATUS, fmt, nodeSummary, pipeFlow, pumpStatus, type Tone } from "
 import { type AnyPipeId, isDestId, NODES, type NodeDef, PIPE_DEFS, type PipeDef, nodeById } from "@/lib/flow/network";
 import { sameSel, type Selection, useFlowStore } from "@/lib/flow/store";
 import type { FlowState } from "@/lib/types/contract";
+import { tr } from "@/lib/i18n";
 
 const W = 1000;
 const H = 620;
@@ -56,8 +57,8 @@ function Edge({ def, state, running }: { def: PipeDef; state: FlowState; running
   const branch = def.kind === "branch";
   const lx = mx;
   const ly = branch ? my - 9 : my - 16;
-  const value = f.closed ? "Valve closed" : `${fmt(f.flow, 3)} m³/s`;
-  const label = `${def.label}: ${value}${f.severity > 0 ? `, leaking ${fmt(f.leak, 3)} m³/s` : ""}${def.modelled ? "" : " (illustrative)"}`;
+  const value = f.closed ? tr("Valve closed") : `${fmt(f.flow, 3)} m³/s`;
+  const label = `${tr(def.label)}: ${value}${f.severity > 0 ? `, leaking ${fmt(f.leak, 3)} m³/s` : ""}${def.modelled ? "" : " (illustrative)"}`;
   return (
     <g role="button" tabIndex={0} aria-label={label} aria-pressed={selected} className="cursor-pointer outline-none"
        onClick={() => select(sel)} onKeyDown={(e) => onKey(e, () => select(sel))}
@@ -81,7 +82,7 @@ function Edge({ def, state, running }: { def: PipeDef; state: FlowState; running
       {f.severity > 0 && (
         <g transform={`translate(${lx},${branch ? ly + 24 : my + 58})`}>
           <rect x={-70} y={-15} width={140} height={22} rx={11} fill="#FEE2E2" stroke="#DC2626" />
-          <text x={0} y={1} textAnchor="middle" fontSize={13.5} className="fill-[#B42318] font-semibold">⚠ Leak {fmt(f.leak, 3)} m³/s</text>
+          <text x={0} y={1} textAnchor="middle" fontSize={13.5} className="fill-[#B42318] font-semibold">⚠ {tr("Leak {v} m³/s", { v: fmt(f.leak, 3) })}</text>
         </g>
       )}
     </g>
@@ -101,20 +102,20 @@ function Node({ n, state }: { n: NodeDef; state: FlowState }) {
     const d = state.destinations.find((x) => x.id === n.id);
     if (d) ({ tone, label: status } = DEST_STATUS[d.status] ?? { tone: null, label: "" });
   } else if (n.id === "pump") ({ tone, label: status } = pumpStatus(state));
-  const summary = n.modelled ? nodeSummary(n.id, state).split(" · ")[0] : "Illustrative";
+  const summary = n.modelled ? nodeSummary(n.id, state).split(" · ")[0] : tr("Illustrative");
   return (
-    <g role="button" tabIndex={0} aria-label={`${n.label}: ${summary}${status ? `, ${status}` : ""}`} aria-pressed={selected}
+    <g role="button" tabIndex={0} aria-label={`${tr(n.label)}: ${summary}${status ? `, ${tr(status)}` : ""}`} aria-pressed={selected}
        className="cursor-pointer outline-none" onClick={() => select(sel)} onKeyDown={(e) => onKey(e, () => select(sel))}
        onMouseEnter={() => setHover(sel)} onMouseLeave={() => setHover(null)}
        onFocus={() => setHover(sel)} onBlur={() => setHover(null)}>
       <rect x={box.x} y={box.y} width={box.w} height={box.h} rx={12}
             fill={n.modelled ? "#FFFFFF" : "#F1F5F9"} stroke={selected ? "#F59E0B" : hovered ? "#38BDF8" : tone ? TONE_STROKE[tone] : "#94A3B8"}
             strokeWidth={selected || hovered ? 3.5 : 1.8} strokeDasharray={n.modelled ? undefined : "5 4"} />
-      <text x={n.sch[0]} y={box.y + 24} textAnchor="middle" fontSize={15} className="fill-[#102b50] font-semibold">{n.label}</text>
+      <text x={n.sch[0]} y={box.y + 24} textAnchor="middle" fontSize={15} className="fill-[#102b50] font-semibold">{tr(n.label)}</text>
       <text x={n.sch[0]} y={box.y + 45} textAnchor="middle" fontSize={13.5} className="fill-[#475569]">{summary}</text>
       {status && tone && (
         <text x={n.sch[0]} y={box.y + 66} textAnchor="middle" fill={TONE_TEXT[tone]} fontSize={13.5} className="font-semibold">
-          {TONE_MARK[tone]} {status}
+          {TONE_MARK[tone]} {tr(status)}
         </text>
       )}
     </g>
@@ -127,7 +128,7 @@ export function Schematic({ state }: { state: FlowState }) {
   return (
     <div className="h-full w-full overflow-auto bg-[#f7fbff]" data-testid="flow-schematic">
       <svg viewBox={`0 0 ${W} ${H}`} className="h-full min-h-[360px] w-full min-w-[600px]" role="group"
-           aria-label="Schematic of the conceptual network: reservoir, treatment plant, pump station, junction and four consumer zones"
+           aria-label={tr("Schematic of the conceptual network: reservoir, treatment plant, pump station, junction and four consumer zones")}
            onClick={(e) => { if (e.target === e.currentTarget) select(null as Selection); }}>
         <defs>
           <marker id="sch-arrow" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="16" markerHeight="16" markerUnits="userSpaceOnUse" orient="auto-start-reverse">

@@ -21,6 +21,7 @@ import { Junction, PumpStation, Reservoir, TreatmentPlant } from "./flow/Facilit
 import { HoverTip, LabelPortal, Labels } from "./flow/Labels";
 import { PIPE_Y, Pipes, pipeCurve } from "./flow/Pipes";
 import { Agricultural, Industrial, OtherZone, Residential } from "./flow/Zones";
+import { tr } from "@/lib/i18n";
 
 const HOME_POS: [number, number, number] = [2, 50, 52];
 const HOME_TARGET: [number, number, number] = [-2, 0, 1.5];
@@ -147,7 +148,7 @@ export function FlowScene({ state, active = true }: { state: FlowState; active?:
       onPointerMissed={() => select(null)}
       onCreated={({ gl }) => gl.domElement.setAttribute("data-flow-canvas", "true")}
       role="img"
-      aria-label="Conceptual 3D water distribution network (hypothetical). Use the Schematic or Data table view, or the object list, to explore it with a keyboard or screen reader."
+      aria-label={tr("Conceptual 3D water distribution network (hypothetical). Use the Schematic or Data table view, or the object list, to explore it with a keyboard or screen reader.")}
     >
       <color attach="background" args={["#EAF2F8"]} />
       <fog attach="fog" args={["#EAF2F8", 70, 140]} />

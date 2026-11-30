@@ -1,5 +1,6 @@
 import type { Measure, Provenance } from "../types/contract";
 import { useAppStore } from "../store";
+import { tr } from "@/lib/i18n";
 
 export const PROVENANCE_LABEL: Record<Provenance, string> = {
   observed: "Observed",
@@ -71,6 +72,7 @@ export function fmtMeasure(m: Measure | null | undefined, opts: { digits?: numbe
   const s = fmtNumber(v, opts.digits ?? (m.unit === "ratio" ? 1 : undefined));
   const sign = opts.signed && v > 0 ? "+" : "";
   if (unit === "-" || unit === "") unit = "";
+  else if (/^[a-z][a-z-]+$/i.test(unit)) unit = tr(unit);
   return `${sign}${s}${unit ? (unit === "%" ? "%" : ` ${unit}`) : ""}`;
 }
 

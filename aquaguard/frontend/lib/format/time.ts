@@ -1,10 +1,11 @@
 /** Time helpers for status labels. Weather valid times carry their +06:00 offset; retrieval times are UTC (Z). */
+import { tr } from "@/lib/i18n";
 
 export const MONTH_NAMES = ["Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep", "Oct", "Nov", "Dec"];
 
 export function monthLabel(ym: string | null | undefined): string {
   if (!ym || !/^\d{4}-\d{2}/.test(ym)) return ym ?? "—";
-  return `${MONTH_NAMES[Number(ym.slice(5, 7)) - 1]} ${ym.slice(0, 4)}`;
+  return `${tr(MONTH_NAMES[Number(ym.slice(5, 7)) - 1])} ${ym.slice(0, 4)}`;
 }
 
 export function parseTime(s: string | null | undefined): Date | null {
@@ -16,12 +17,12 @@ export function parseTime(s: string | null | undefined): Date | null {
 /** "5 min ago", "3 h ago", "2 days ago" (never negative). */
 export function fmtAgo(s: string | null | undefined, now: Date = new Date()): string {
   const d = parseTime(s);
-  if (!d) return "never";
+  if (!d) return tr("never");
   const sec = Math.max(0, (now.getTime() - d.getTime()) / 1000);
-  if (sec < 90) return "just now";
-  if (sec < 3600) return `${Math.round(sec / 60)} min ago`;
-  if (sec < 48 * 3600) return `${Math.round(sec / 3600)} h ago`;
-  return `${Math.round(sec / 86400)} days ago`;
+  if (sec < 90) return tr("just now");
+  if (sec < 3600) return tr("{n} min ago", { n: Math.round(sec / 60) });
+  if (sec < 48 * 3600) return tr("{n} h ago", { n: Math.round(sec / 3600) });
+  return tr("{n} days ago", { n: Math.round(sec / 86400) });
 }
 
 export function fmtDateTime(s: string | null | undefined): string {

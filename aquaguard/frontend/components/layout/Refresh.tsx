@@ -11,6 +11,7 @@ import { api, ApiError } from "@/lib/api/client";
 import { clearApiCache, useApi } from "@/lib/api/useApi";
 import { fmtAgo } from "@/lib/format/time";
 import { useAppStore } from "@/lib/store";
+import { tr } from "@/lib/i18n";
 
 export function useRefresh() {
   const [busy, setBusy] = useState(false);
@@ -31,7 +32,7 @@ export function useRefresh() {
       if (err.code === "refresh_throttled") {
         toast(`A refresh ran recently. Try again in about ${Math.max(1, Math.ceil((err.retryAfter ?? 600) / 60))} min.`, "info");
       } else {
-        toast(err.message || "The refresh failed; the last valid data is kept.", "error");
+        toast(err.message || tr("The refresh failed; the last valid data is kept."), "error");
       }
     } finally {
       setBusy(false);
@@ -44,7 +45,7 @@ export function RefreshButton() {
   const { busy, run } = useRefresh();
   return (
     <button type="button" onClick={run} disabled={busy} aria-busy={busy}
-            aria-label={busy ? "Refreshing weather data" : "Refresh weather data"} title="Refresh weather data (Open-Meteo)"
+            aria-label={busy ? tr("Refreshing weather data") : tr("Refresh weather data")} title={tr("Refresh weather data (Open-Meteo)")}
             className="inline-flex items-center rounded-lg p-1.5 text-muted transition hover:bg-light hover:text-ink disabled:opacity-60">
       <RefreshCw size={17} aria-hidden className={busy ? "animate-spin" : ""} />
     </button>
@@ -80,17 +81,16 @@ export function StaleBanner() {
     <div role="status" className="flex flex-wrap items-center gap-x-3 gap-y-1 border-b border-warning/40 bg-[#fff6e6] px-4 py-2 text-[12.5px] text-[#5c3d00] sm:px-6">
       <AlertTriangle size={15} aria-hidden className="shrink-0 text-warning" />
       <span className="flex-1">
-        <strong className="font-semibold">Some data is not current.</strong>{" "}
+        <strong className="font-semibold">{tr("Some data is not current.")}</strong>{" "}
         {behind.map((s) => `${s.name}: ${s.status.replace("_", " ")} (last successful sync ${fmtAgo(s.lastSuccessAt ?? s.retrievedAt)})`).join(" · ")}.
         {" "}The last valid values are shown with their original dates.
       </span>
       {weatherBehind && (
         <button type="button" onClick={run} disabled={busy}
                 className="inline-flex items-center gap-1 rounded-lg border border-warning/60 bg-white px-2 py-1 font-medium text-[#5c3d00] transition hover:bg-[#fff1d6] disabled:opacity-60">
-          <RefreshCw size={13} aria-hidden className={busy ? "animate-spin" : ""} /> Refresh weather
-        </button>
+          <RefreshCw size={13} aria-hidden className={busy ? "animate-spin" : ""} /> {tr("Refresh weather")}</button>
       )}
-      <button type="button" onClick={dismiss} aria-label="Dismiss for this session" className="rounded p-1 transition hover:bg-[#fff1d6]">
+      <button type="button" onClick={dismiss} aria-label={tr("Dismiss for this session")} className="rounded p-1 transition hover:bg-[#fff1d6]">
         <X size={14} aria-hidden />
       </button>
     </div>

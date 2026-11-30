@@ -8,6 +8,7 @@ import { CheckCircle2, Clock3, PlugZap, XCircle } from "lucide-react";
 import { fmtDateTime, monthLabel } from "@/lib/format/time";
 import type { DataKind, DataStatus, Measure, Meta } from "@/lib/types/contract";
 import { Tooltip } from "./Tooltip";
+import { tr } from "@/lib/i18n";
 
 export const DATA_KIND_LABEL: Record<DataKind, string> = {
   observed: "Observed (station)",
@@ -64,26 +65,26 @@ export function fromMeasure(m: Measure): StatusInfo | null {
 
 /** The short time label shown on the badge. */
 export function timeLabel(i: StatusInfo): string {
-  if (i.status === "not_configured") return "Not configured";
-  if (i.status === "unavailable") return "Unavailable";
-  const prefix = i.status === "stale" ? "Stale · " : "";
+  if (i.status === "not_configured") return tr("Not configured");
+  if (i.status === "unavailable") return tr("Unavailable");
+  const prefix = i.status === "stale" ? tr("Stale · ") : "";
   switch (i.kind) {
     case "model_current":
     case "forecast":
-      return i.status === "fresh" ? "Live"
-        : i.retrievedAt ? `${prefix}updated ${fmtDateTime(i.retrievedAt)}` : `${prefix}${DATA_KIND_LABEL[i.kind]}`;
+      return i.status === "fresh" ? tr("Live")
+        : i.retrievedAt ? `${prefix}${tr("updated {time}", { time: fmtDateTime(i.retrievedAt) })}` : `${prefix}${tr(DATA_KIND_LABEL[i.kind])}`;
     case "satellite_monthly":
-      return `${prefix}Latest: ${monthLabel(i.observedAt)}`;
+      return `${prefix}${tr("Latest: {month}", { month: monthLabel(i.observedAt) })}`;
     case "statistic": {
       const year = i.referenceYear ?? ((i.observedAt ?? "").slice(0, 4) || null);
-      return year ? `${prefix}Reference year ${year}` : `${prefix}Statistic`;
+      return year ? `${prefix}${tr("Reference year {year}", { year })}` : `${prefix}${tr("Statistic")}`;
     }
     case "reanalysis":
-      return `${prefix}Through ${i.observedAt ?? "—"}`;
+      return `${prefix}${tr("Through {date}", { date: i.observedAt ?? "—" })}`;
     case "prediction":
-      return `${prefix}Predicted${i.observedAt ? ` for ${monthLabel(i.observedAt)}` : ""}`;
+      return `${prefix}${i.observedAt ? tr("Predicted for {month}", { month: monthLabel(i.observedAt) }) : tr("Predicted")}`;
     default:
-      return `${prefix}${DATA_KIND_LABEL[i.kind ?? "derived"]}`;
+      return `${prefix}${tr(DATA_KIND_LABEL[i.kind ?? "derived"])}`;
   }
 }
 
@@ -93,18 +94,18 @@ export function DataStatusBadge({ info, compact = false }: { info: StatusInfo | 
   const label = timeLabel(info);
   const details = (
     <span className="block space-y-0.5">
-      <span className="block font-semibold">{STATUS_LABEL[info.status]}{info.kind ? ` · ${DATA_KIND_LABEL[info.kind]}` : ""}</span>
-      {info.attribution?.length ? <span className="block">Source: {info.attribution.join("; ")}</span>
-        : info.sources?.length ? <span className="block">Source: {info.sources.join(", ")}</span> : null}
-      {info.observedAt && <span className="block">Observed: {info.observedAt}</span>}
-      {info.retrievedAt && <span className="block">Retrieved: {fmtDateTime(info.retrievedAt)}</span>}
-      {info.spatialLevel && <span className="block">Spatial level: {info.spatialLevel}</span>}
+      <span className="block font-semibold">{tr(STATUS_LABEL[info.status])}{info.kind ? ` · ${tr(DATA_KIND_LABEL[info.kind])}` : ""}</span>
+      {info.attribution?.length ? <span className="block">{tr("Source:")} {info.attribution.join("; ")}</span>
+        : info.sources?.length ? <span className="block">{tr("Source:")} {info.sources.join(", ")}</span> : null}
+      {info.observedAt && <span className="block">{tr("Observed:")} {info.observedAt}</span>}
+      {info.retrievedAt && <span className="block">{tr("Retrieved:")} {fmtDateTime(info.retrievedAt)}</span>}
+      {info.spatialLevel && <span className="block">{tr("Spatial level:")} {tr(info.spatialLevel)}</span>}
       {info.note && <span className="block text-muted">{info.note}</span>}
     </span>
   );
   return (
     <Tooltip content={details}>
-      <button type="button" aria-label={`Data status: ${STATUS_LABEL[info.status]}, ${label}`}
+      <button type="button" aria-label={tr("Data status: {status}, {label}", { status: tr(STATUS_LABEL[info.status]), label })}
               className={`inline-flex max-w-full items-center gap-1 rounded-full border px-2 ${compact ? "py-0 text-[10.5px]" : "py-0.5 text-[11.5px]"} font-medium ${cls}`}>
         <Icon size={compact ? 11 : 12} aria-hidden className="shrink-0" />
         <span className="truncate">{label}</span>

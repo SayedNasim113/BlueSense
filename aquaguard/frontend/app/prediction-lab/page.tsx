@@ -25,6 +25,7 @@ import {
   BASELINE, type DemandResponse, type GroundwaterResponse, type Meta, type MetricsResponse, type PredictionPoint,
   type Predictions, type ScarcityResponse, type ShapResponse,
 } from "@/lib/types/contract";
+import { tr } from "@/lib/i18n";
 
 const MODEL_LABEL: Record<string, string> = { climatology: "Climatology (baseline)", persistence: "Persistence (baseline)", random_forest: "Random Forest", xgboost: "XGBoost" };
 
@@ -32,23 +33,23 @@ function TestPeriodChart({ s }: { s: ScarcityResponse }) {
   const tx = s.test.map((p) => p.t);
   if (!tx.length) return null;
   return (
-    <Card title="Actual vs predicted on the held-out test period" subtitle={`${tx[0]} to ${tx.at(-1)} · ${s.horizon}-month horizon · never seen in training`}
+    <Card title={tr("Actual vs predicted on the held-out test period")} subtitle={tr("{from} to {to} · {h}-month horizon · never seen in training", { from: tx[0], to: tx.at(-1) ?? "", h: s.horizon })}
       actions={<span className="flex gap-1"><ProvenanceBadge p="historical" small /><ProvenanceBadge p="predicted" small /></span>}>
-      <Plot filename="actual-vs-predicted" ariaLabel="Actual versus predicted climatic water balance on the test period" height={300}
+      <Plot filename="actual-vs-predicted" ariaLabel={tr("Actual versus predicted climatic water balance on the test period")} height={300}
         data={[
           { type: "scatter", mode: "lines", x: tx, y: s.test.map((p) => p.predicted.uncertainty?.high), line: { width: 0 }, showlegend: false, hoverinfo: "skip" },
-          { type: "scatter", mode: "lines", name: "90% interval", x: tx, y: s.test.map((p) => p.predicted.uncertainty?.low), fill: "tonexty", fillcolor: NEUTRAL.band, line: { width: 0 }, hoverinfo: "skip" },
-          { type: "scatter", mode: "lines", name: "Actual (ERA5)", x: tx, y: s.test.map((p) => p.actual.value), line: { color: NEUTRAL.reference, width: 2 }, hovertemplate: "%{y:.0f} mm" },
-          { type: "scatter", mode: "lines", name: "Predicted", x: tx, y: s.test.map((p) => p.predicted.value), line: { color: SERIES[0], width: 2 }, hovertemplate: "%{y:.0f} mm" },
+          { type: "scatter", mode: "lines", name: tr("90% interval"), x: tx, y: s.test.map((p) => p.predicted.uncertainty?.low), fill: "tonexty", fillcolor: NEUTRAL.band, line: { width: 0 }, hoverinfo: "skip" },
+          { type: "scatter", mode: "lines", name: tr("Actual (ERA5)"), x: tx, y: s.test.map((p) => p.actual.value), line: { color: NEUTRAL.reference, width: 2 }, hovertemplate: "%{y:.0f} mm" },
+          { type: "scatter", mode: "lines", name: tr("Predicted"), x: tx, y: s.test.map((p) => p.predicted.value), line: { color: SERIES[0], width: 2 }, hovertemplate: "%{y:.0f} mm" },
         ]}
-        layout={baseLayout({ yaxis: { ...(baseLayout().yaxis as object), title: axisTitle("P − ET0 (mm/month)") } })} />
+        layout={baseLayout({ yaxis: { ...(baseLayout().yaxis as object), title: axisTitle(tr("P − ET0 (mm/month)")) } })} />
     </Card>
   );
 }
 
 function MetricsPanel({ m, horizon }: { m: MetricsResponse; horizon: number }) {
   if (!m.evaluated || !m.metrics) {
-    return <Card title="Model evaluation"><EmptyState title="Not evaluated yet">No metrics.json was found. Run <code>make ml</code> to train, evaluate and explain the models.</EmptyState></Card>;
+    return <Card title={tr("Model evaluation")}><EmptyState title={tr("Not evaluated yet")}>{tr("No metrics.json was found. Run")} <code>{tr("make ml")}</code> {tr("to train, evaluate and explain the models.")}</EmptyState></Card>;
   }
   // eslint-disable-next-line @typescript-eslint/no-explicit-any
   const h = (m.metrics as any).horizons[String(horizon)];
@@ -56,16 +57,16 @@ function MetricsPanel({ m, horizon }: { m: MetricsResponse; horizon: number }) {
   const reg = h.regression as Record<string, { mae: number; rmse: number; r2: number }>;
   const cls = h.classification;
   return (
-    <Card title="Model evaluation (test period)" subtitle={`${h.testPeriod} · ${h.samples} samples · selected: ${MODEL_LABEL[h.selectedModel]} (lowest validation RMSE) · read from ml/artifacts/metrics.json`}>
-      <div className="overflow-x-auto" tabIndex={0} role="region" aria-label="Model comparison table">
+    <Card title={tr("Model evaluation (test period)")} subtitle={tr("{period} · {n} samples · selected: {model} (lowest validation RMSE) · read from ml/artifacts/metrics.json", { period: h.testPeriod, n: h.samples, model: tr(MODEL_LABEL[h.selectedModel] ?? h.selectedModel) })}>
+      <div className="overflow-x-auto" tabIndex={0} role="region" aria-label={tr("Model comparison table")}>
         <table className="w-full min-w-[460px] text-[13px]">
           <thead className="text-left text-[12px] text-muted">
-            <tr className="border-b border-border"><th className="py-1.5 font-medium">Model</th><th className="text-right font-medium">MAE (mm)</th><th className="text-right font-medium">RMSE (mm)</th><th className="text-right font-medium">R²</th></tr>
+            <tr className="border-b border-border"><th className="py-1.5 font-medium">{tr("Model")}</th><th className="text-right font-medium">{tr("MAE (mm)")}</th><th className="text-right font-medium">{tr("RMSE (mm)")}</th><th className="text-right font-medium">R²</th></tr>
           </thead>
           <tbody>
             {Object.entries(reg).map(([k, v]) => (
               <tr key={k} className={`border-b border-border/60 ${k === h.selectedModel ? "bg-primary-soft font-medium" : ""}`}>
-                <td className="py-1.5">{MODEL_LABEL[k] ?? k}</td>
+                <td className="py-1.5">{tr(MODEL_LABEL[k] ?? k)}</td>
                 <td className="text-right tabular-nums">{v.mae.toFixed(1)}</td>
                 <td className="text-right tabular-nums">{v.rmse.toFixed(1)}</td>
                 <td className="text-right tabular-nums">{v.r2.toFixed(3)}</td>
@@ -76,17 +77,17 @@ function MetricsPanel({ m, horizon }: { m: MetricsResponse; horizon: number }) {
       </div>
       <div className="mt-3 grid gap-3 sm:grid-cols-2">
         <div className="text-[12.5px]">
-          <div className="font-medium">Dryness classes</div>
-          <div>Macro-F1: {cls.macroF1.toFixed(3)} (climatology baseline {cls.macroF1Climatology.toFixed(3)})</div>
-          <div>90% interval test coverage: {(h.interval.testCoverage * 100).toFixed(1)}%</div>
-          <p className="mt-1 text-muted">{cls.confusionAxes}</p>
+          <div className="font-medium">{tr("Dryness classes")}</div>
+          <div>{tr("Macro-F1:")} {cls.macroF1.toFixed(3)} ({tr("climatology baseline")} {cls.macroF1Climatology.toFixed(3)})</div>
+          <div>{tr("90% interval test coverage:")} {(h.interval.testCoverage * 100).toFixed(1)}%</div>
+          <p className="mt-1 text-muted">{tr(cls.confusionAxes)}</p>
         </div>
-        <div className="overflow-x-auto" tabIndex={0} role="region" aria-label="Confusion matrix">
+        <div className="overflow-x-auto" tabIndex={0} role="region" aria-label={tr("Confusion matrix")}>
           <table className="text-[11.5px]">
-            <thead><tr><th />{cls.classes.map((c: string) => <th key={c} className="px-1 text-muted font-medium">{c.split(" ")[0]}</th>)}</tr></thead>
+            <thead><tr><th />{cls.classes.map((c: string) => <th key={c} className="px-1 text-muted font-medium">{tr(c.split(" ")[0])}</th>)}</tr></thead>
             <tbody>
               {cls.confusionMatrix.map((row: number[], i: number) => (
-                <tr key={i}><th className="pr-1 text-left font-medium text-muted">{cls.classes[i].split(" ")[0]}</th>
+                <tr key={i}><th className="pr-1 text-left font-medium text-muted">{tr(cls.classes[i].split(" ")[0])}</th>
                   {row.map((v, j) => <td key={j} className={`px-2 text-center tabular-nums ${i === j ? "font-semibold text-primary" : ""}`}>{v}</td>)}
                 </tr>
               ))}
@@ -99,29 +100,29 @@ function MetricsPanel({ m, horizon }: { m: MetricsResponse; horizon: number }) {
 }
 
 function ShapPanel({ sh }: { sh: ShapResponse }) {
-  if (!sh.available) return <Card title="Explainability (SHAP)"><EmptyState title="SHAP not computed yet">{sh.localNote}</EmptyState></Card>;
+  if (!sh.available) return <Card title={tr("Explainability (SHAP)")}><EmptyState title={tr("SHAP not computed yet")}>{tr(sh.localNote)}</EmptyState></Card>;
   const g = [...sh.globalImportance].reverse();
   // eslint-disable-next-line @typescript-eslint/no-explicit-any
   const local = sh.local as any;
   const contribs = local ? [...local.contributions].reverse() : [];
   return (
     <div className="grid gap-5 xl:grid-cols-2">
-      <Card title="Global feature importance" subtitle="Mean |SHAP value| on test-period rows (mm/month)" actions={<ProvenanceBadge p="predicted" small />}>
-        <Plot filename="shap-global" ariaLabel="SHAP global feature importance" height={340}
+      <Card title={tr("Global feature importance")} subtitle={tr("Mean |SHAP value| on test-period rows (mm/month)")} actions={<ProvenanceBadge p="predicted" small />}>
+        <Plot filename="shap-global" ariaLabel={tr("SHAP global feature importance")} height={340}
           data={[{ type: "bar", orientation: "h", y: g.map((x) => x.label), x: g.map((x) => x.meanAbsShap), marker: { color: SERIES[0] }, hovertemplate: "%{x:.1f} mm<extra></extra>" }]}
-          layout={baseLayout({ showlegend: false, hovermode: "closest", margin: { l: 210, r: 16, t: 4, b: 40 }, xaxis: { ...(baseLayout().xaxis as object), title: axisTitle("mean |SHAP| (mm/month)") } })} />
+          layout={baseLayout({ showlegend: false, hovermode: "closest", margin: { l: 210, r: 16, t: 4, b: 40 }, xaxis: { ...(baseLayout().xaxis as object), title: axisTitle(tr("mean |SHAP| (mm/month)")) } })} />
       </Card>
-      <Card title="Why this forecast? (local explanation)" subtitle={sh.localNote} actions={<ProvenanceBadge p="predicted" small />}>
+      <Card title={tr("Why this forecast? (local explanation)")} subtitle={tr(sh.localNote)} actions={<ProvenanceBadge p="predicted" small />}>
         {local ? (
           <>
-            <Plot filename="shap-local" ariaLabel="SHAP contributions for the selected division's latest forecast" height={300}
+            <Plot filename="shap-local" ariaLabel={tr("SHAP contributions for the selected division's latest forecast")} height={300}
               data={[{ type: "bar", orientation: "h", y: contribs.map((c: { label: string }) => c.label), x: contribs.map((c: { shap: number }) => c.shap),
                 marker: { color: contribs.map((c: { shap: number }) => (c.shap >= 0 ? SERIES[0] : SERIES[1])) }, hovertemplate: "%{x:+.1f} mm<extra></extra>" }]}
-              layout={baseLayout({ showlegend: false, hovermode: "closest", margin: { l: 210, r: 16, t: 4, b: 40 }, xaxis: { ...(baseLayout().xaxis as object), title: axisTitle("contribution to forecast (mm/month)") } })} />
+              layout={baseLayout({ showlegend: false, hovermode: "closest", margin: { l: 210, r: 16, t: 4, b: 40 }, xaxis: { ...(baseLayout().xaxis as object), title: axisTitle(tr("contribution to forecast (mm/month)")) } })} />
             <p className="text-[12px] text-muted">Base value {local.baseValue.toFixed(1)} mm + contributions = prediction {local.prediction.toFixed(1)} mm (training-time forecast). Blue pushes wetter, orange drier.</p>
           </>
         ) : (
-          <EmptyState title="Select a division">{sh.localNote}</EmptyState>
+          <EmptyState title={tr("Select a division")}>{tr(sh.localNote)}</EmptyState>
         )}
       </Card>
     </div>
@@ -139,19 +140,19 @@ function ForecastChart({ d }: { d: Predictions }) {
   const fx = [lastT, ...pts.map((p) => p.targetMonth)];
   const anchor = (k: (p: PredictionPoint) => number | null | undefined) => [lastV, ...pts.map(k)];
   return (
-    <Plot filename={`water-balance-forecast-${d.region.id}`} height={320} tableKeyLabel="Month"
-      ariaLabel={`Climatic water balance for ${d.region.name}: the last three years of ERA5 history and the 1, 3 and 6-month predictions with 90% intervals`}
+    <Plot filename={`water-balance-forecast-${d.region.id}`} height={320} tableKeyLabel={tr("Month")}
+      ariaLabel={tr("Climatic water balance for {region}: the last three years of ERA5 history and the 1, 3 and 6-month predictions with 90% intervals", { region: tr(d.region.name) })}
       data={[
-        { type: "scatter", mode: "lines", name: "History (ERA5)", x: ht, y: hv, line: { color: NEUTRAL.reference, width: 2 }, hovertemplate: "%{y:.0f} mm" },
-        { type: "scatter", mode: "lines", name: "Upper 90%", x: fx, y: anchor((p) => p.value.uncertainty?.high), line: { width: 0 }, showlegend: false, hoverinfo: "skip" },
-        { type: "scatter", mode: "lines", name: "90% interval", x: fx, y: anchor((p) => p.value.uncertainty?.low), fill: "tonexty", fillcolor: NEUTRAL.band, line: { width: 0 }, hoverinfo: "skip" },
+        { type: "scatter", mode: "lines", name: tr("History (ERA5)"), x: ht, y: hv, line: { color: NEUTRAL.reference, width: 2 }, hovertemplate: "%{y:.0f} mm" },
+        { type: "scatter", mode: "lines", name: tr("Upper 90%"), x: fx, y: anchor((p) => p.value.uncertainty?.high), line: { width: 0 }, showlegend: false, hoverinfo: "skip" },
+        { type: "scatter", mode: "lines", name: tr("90% interval"), x: fx, y: anchor((p) => p.value.uncertainty?.low), fill: "tonexty", fillcolor: NEUTRAL.band, line: { width: 0 }, hoverinfo: "skip" },
         // normals first, so the predicted markers are drawn on top of them
-        { type: "scatter", mode: "markers", name: "Normal for that month", x: pts.map((p) => p.targetMonth), y: pts.map((p) => p.normal.value),
+        { type: "scatter", mode: "markers", name: tr("Normal for that month"), x: pts.map((p) => p.targetMonth), y: pts.map((p) => p.normal.value),
           marker: { color: "#fff", size: 9, line: { color: NEUTRAL.reference, width: 2 } }, hovertemplate: "%{y:.0f} mm" },
-        { type: "scatter", mode: "lines+markers", name: "Predicted", x: fx, y: anchor((p) => p.value.value), line: { color: SERIES[0], width: 2, dash: "dot" },
+        { type: "scatter", mode: "lines+markers", name: tr("Predicted"), x: fx, y: anchor((p) => p.value.value), line: { color: SERIES[0], width: 2, dash: "dot" },
           marker: { color: SERIES[0], size: [0, ...pts.map((p) => (p.horizon === d.horizon ? 12 : 9))], line: { color: "#fff", width: 2 } }, hovertemplate: "%{y:.0f} mm" },
       ]}
-      layout={baseLayout({ yaxis: { ...(baseLayout().yaxis as object), title: axisTitle("P − ET0 (mm/month)") }, xaxis: { ...(baseLayout().xaxis as object), title: axisTitle("Month") } })} />
+      layout={baseLayout({ yaxis: { ...(baseLayout().yaxis as object), title: axisTitle(tr("P − ET0 (mm/month)")) }, xaxis: { ...(baseLayout().xaxis as object), title: axisTitle(tr("Month")) } })} />
   );
 }
 
@@ -160,24 +161,24 @@ function ModelCard({ d }: { d: Predictions }) {
   const exp = m.experimental === "yes";
   const cov = typeof m.intervalCoverage === "number" ? m.intervalCoverage * 100 : null;
   const rows: [string, string][] = [
-    ["Model", `${m.name ?? "—"} (${m.algorithm ?? "—"})`],
-    ["Version", m.version ? `trained ${fmtDateTime(String(m.version))}` : "—"],
-    ["Target", String(m.target ?? d.target)],
-    ["Training data", String(m.trainingData ?? "—")],
-    ["Data period", String(m.dataPeriod ?? "—")],
-    ["Split", String(m.split ?? "—")],
-    ["Samples (train / validation / test)", `${m.trainSamples ?? "—"} / ${m.validationSamples ?? "—"} / ${m.testSamples ?? "—"}`],
-    [`Test RMSE (${m.testPeriod ?? "test period"})`, `${num(m.testRmse)} mm · climatology ${num(m.climatologyRmse)} mm · persistence ${num(m.persistenceRmse)} mm`],
-    ["Test MAE · R²", `${num(m.testMae)} mm · ${num(m.testR2, 3)}`],
-    ["90% interval coverage (test)", cov === null ? "—" : `${cov.toFixed(1)}%${cov < 90 ? " — below 90%: intervals are too narrow" : ""}`],
-    ["Dryness classes (macro-F1)", `${num(m.macroF1, 3)} · climatology ${num(m.macroF1Climatology, 3)}`],
-    ["Retraining", String(m.retraining ?? "—")],
+    [tr("Model"), `${m.name ?? "—"} (${m.algorithm ?? "—"})`],
+    [tr("Version"), m.version ? tr("trained {time}", { time: fmtDateTime(String(m.version)) }) : "—"],
+    [tr("Target"), tr(String(m.target ?? d.target))],
+    [tr("Training data"), tr(String(m.trainingData ?? "—"))],
+    [tr("Data period"), String(m.dataPeriod ?? "—")],
+    [tr("Split"), String(m.split ?? "—")],
+    [tr("Samples (train / validation / test)"), `${m.trainSamples ?? "—"} / ${m.validationSamples ?? "—"} / ${m.testSamples ?? "—"}`],
+    [tr("Test RMSE ({period})", { period: m.testPeriod ?? tr("test period") }), tr("{model} mm · climatology {clim} mm · persistence {pers} mm", { model: num(m.testRmse), clim: num(m.climatologyRmse), pers: num(m.persistenceRmse) })],
+    [tr("Test MAE · R²"), `${num(m.testMae)} mm · ${num(m.testR2, 3)}`],
+    [tr("90% interval coverage (test)"), cov === null ? "—" : `${cov.toFixed(1)}%${cov < 90 ? tr(" — below 90%: intervals are too narrow") : ""}`],
+    [tr("Dryness classes (macro-F1)"), tr("{value} · climatology {clim}", { value: num(m.macroF1, 3), clim: num(m.macroF1Climatology, 3) })],
+    [tr("Retraining"), String(m.retraining ?? "—")],
   ];
   const noDryHits = typeof m.dryMonthsPredicted === "number" && m.dryMonthsPredicted === 0 && typeof m.dryMonthsInTest === "number" && m.dryMonthsInTest > 0;
   return (
-    <Card title="Model card" subtitle={`${d.horizon}-month horizon`}
-          actions={exp ? <span className="rounded-full border border-warning/50 bg-[#fff6e5] px-2 py-0.5 text-[12px] font-medium text-[#8a4b00]">Experimental · synthetic training data</span>
-            : <span className="rounded-full border border-success/50 bg-[#e8f8f2] px-2 py-0.5 text-[12px] font-medium text-[#0f7a55]">Trained on real data</span>}>
+    <Card title={tr("Model card")} subtitle={tr("{h}-month horizon", { h: d.horizon })}
+          actions={exp ? <span className="rounded-full border border-warning/50 bg-[#fff6e5] px-2 py-0.5 text-[12px] font-medium text-[#8a4b00]">{tr("Experimental · synthetic training data")}</span>
+            : <span className="rounded-full border border-success/50 bg-[#e8f8f2] px-2 py-0.5 text-[12px] font-medium text-[#0f7a55]">{tr("Trained on real data")}</span>}>
       <dl className="grid gap-x-4 gap-y-1.5 text-[13px] sm:grid-cols-[220px_minmax(0,1fr)]">
         {rows.map(([k, v]) => (
           <div key={k} className="contents">
@@ -189,8 +190,7 @@ function ModelCard({ d }: { d: Predictions }) {
       {noDryHits && (
         <div className="mt-3">
           <Note tone="warn">
-            In the test period the model predicted none of the {String(m.dryMonthsInTest)} dry months as dry (its dryness-class skill equals
-            climatology). Read the predicted value and its interval; do not rely on the dryness class alone.
+            {tr("In the test period the model predicted none of the {n} dry months as dry (its dryness-class skill equals climatology). Read the predicted value and its interval; do not rely on the dryness class alone.", { n: String(m.dryMonthsInTest) })}
           </Note>
         </div>
       )}
@@ -210,11 +210,11 @@ function InputsDrawer({ p, open, onClose }: { p: PredictionPoint; open: boolean;
   const snap = (p.inputSnapshot ?? {}) as Snapshot;
   const rows = featureRows(snap.features ?? {});
   return (
-    <DetailDrawer open={open} onClose={onClose} title={`Model inputs · ${p.horizon}-month prediction`} subtitle={`Issued from ${snap.issuedFrom ?? p.issuedMonth} for ${p.targetMonth}`}>
+    <DetailDrawer open={open} onClose={onClose} title={tr("Model inputs · {h}-month prediction", { h: p.horizon })} subtitle={tr("Issued from {from} for {to}", { from: snap.issuedFrom ?? p.issuedMonth, to: p.targetMonth })}>
       <div className="space-y-3 text-[13px]">
-        <p className="text-muted">Exact values stored with prediction #{p.predictionIds.join(", ")} (generated {p.generatedAt ? fmtDateTime(p.generatedAt) : "—"}).</p>
-        <p className="text-[12.5px] text-muted">{snap.source} · features from {snap.featureCode}</p>
-        <DataTable caption="Model input values" head={["Input", "Value", "Unit"]} maxHeight={420}
+        <p className="text-muted">{tr("Exact values stored with prediction #{ids} (generated {time}).", { ids: p.predictionIds.join(", "), time: p.generatedAt ? fmtDateTime(p.generatedAt) : "—" })}</p>
+        <p className="text-[12.5px] text-muted">{snap.source} · {tr("features from")} {snap.featureCode}</p>
+        <DataTable caption={tr("Model input values")} head={[tr("Input"), tr("Value"), tr("Unit")]} maxHeight={420}
                    rows={rows.map((r) => [r.info.label, r.value === null ? null : Number(r.value.toFixed(3)), r.info.unit])} />
         <p className="text-[12px] text-muted">{snap.intervalMethod}</p>
       </div>
@@ -228,11 +228,11 @@ function StorageLine({ d, meta }: { d: Predictions; meta: Meta }) {
     <div className="flex flex-wrap items-center gap-2 text-[12.5px] text-muted" data-testid="prediction-storage">
       <DataStatusBadge info={fromMeta(meta)} />
       {d.storage === "database" ? (
-        <span className="inline-flex items-center gap-1"><Database size={13} aria-hidden /> Stored prediction · generated {p?.generatedAt ? fmtDateTime(p.generatedAt) : "—"} from weather through {p?.issuedMonth}</span>
+        <span className="inline-flex items-center gap-1"><Database size={13} aria-hidden /> {tr("Stored prediction · generated {time} from weather through {month}", { time: p?.generatedAt ? fmtDateTime(p.generatedAt) : "—", month: p?.issuedMonth })}</span>
       ) : (
-        <span className="inline-flex items-center gap-1"><FileJson size={13} aria-hidden /> Training-time prediction file (no stored run yet) · issued from {p?.issuedMonth}</span>
+        <span className="inline-flex items-center gap-1"><FileJson size={13} aria-hidden /> {tr("Training-time prediction file (no stored run yet) · issued from {month}", { month: p?.issuedMonth })}</span>
       )}
-      {d.aggregation && <span>· {d.aggregation}</span>}
+      {d.aggregation && <span>· {tr(d.aggregation)}</span>}
     </div>
   );
 }
@@ -246,34 +246,34 @@ function WaterBalanceForecast({ horizon }: { horizon: number }) {
   const met = useApi("metrics", api.metrics);
   const sh = useApi(`shap|${region}|${horizon}`, () => api.shap(region, horizon));
   return (
-    <Async state={pr} rows={3} label="Loading predictions">
+    <Async state={pr} rows={3} label={tr("Loading predictions")}>
       {({ data: d, meta }) => (
         <div className="space-y-5">
           <div className="flex flex-wrap items-end gap-x-4 gap-y-2">
             <label className="text-[12.5px]">
-              <span className="mb-1 block font-medium">Category</span>
+              <span className="mb-1 block font-medium">{tr("Category")}</span>
               <select value={category} onChange={(e) => setCategory(e.target.value)} className="rounded-lg border border-border bg-white px-2 py-1.5 text-[13px]">
-                {d.categories.map((c) => <option key={c.id} value={c.id} disabled={!c.available}>{c.label}{c.available ? "" : " — no model"}</option>)}
+                {d.categories.map((c) => <option key={c.id} value={c.id} disabled={!c.available}>{tr(c.label)}{c.available ? "" : tr(" — no model")}</option>)}
               </select>
             </label>
           </div>
           <StorageLine d={d} meta={meta} />
           {meta.note && <Note>{meta.note}</Note>}
-          {!d.forecast ? <EmptyState title="No prediction available">No stored prediction or model artifact covers this region and horizon.</EmptyState> : (
+          {!d.forecast ? <EmptyState title={tr("No prediction available")}>{tr("No stored prediction or model artifact covers this region and horizon.")}</EmptyState> : (
             <>
               <div className="grid gap-3 sm:grid-cols-3">
                 {d.allHorizons.map((f) => (
-                  <KpiCard key={f.horizon} label={`${f.horizon}-month prediction · ${f.targetMonth}${f.horizon === d.horizon ? " (selected)" : ""}`} m={f.value} intervalLabel="90% interval"
+                  <KpiCard key={f.horizon} label={`${tr("{h}-month prediction · {month}", { h: f.horizon, month: f.targetMonth })}${f.horizon === d.horizon ? tr(" (selected)") : ""}`} m={f.value} intervalLabel={tr("90% interval")}
                            accent={f.horizon === d.horizon ? SERIES[0] : undefined}
-                           hint={<span>normal {fmtMeasure(f.normal)} · z {fmtMeasure(f.z)} · {f.drynessClass ?? "class unavailable"}</span>} />
+                           hint={<span>{tr("normal")} {fmtMeasure(f.normal)} · z {fmtMeasure(f.z)} · {f.drynessClass ? tr(f.drynessClass) : tr("class unavailable")}</span>} />
                 ))}
               </div>
-              <Card title="History and prediction" subtitle={`${d.region.name} · P − ET0, mm/month · last three years of ERA5 and the 1, 3 and 6-month predictions with 90% intervals`}
-                    actions={d.forecast.inputSnapshot ? <Button variant="secondary" onClick={() => setInputsOpen(true)}><ListTree size={14} aria-hidden /> View model inputs</Button> : undefined}>
+              <Card title={tr("History and prediction")} subtitle={tr("{region} · P − ET0, mm/month · last three years of ERA5 and the 1, 3 and 6-month predictions with 90% intervals", { region: tr(d.region.name) })}
+                    actions={d.forecast.inputSnapshot ? <Button variant="secondary" onClick={() => setInputsOpen(true)}><ListTree size={14} aria-hidden /> {tr("View model inputs")}</Button> : undefined}>
                 <ForecastChart d={d} />
                 {!d.forecast.inputSnapshot && (
                   <p className="mt-2 text-[12px] text-muted">
-                    {d.aggregation ? "Inputs are stored per division: select a division in the header to see the exact model inputs." : "Model inputs are shown for stored predictions only."}
+                    {d.aggregation ? tr("Inputs are stored per division: select a division in the header to see the exact model inputs.") : tr("Model inputs are shown for stored predictions only.")}
                   </p>
                 )}
               </Card>
@@ -294,19 +294,19 @@ function Demand() {
   const { region, scenario, key } = useRegionScenario();
   const s = useApi(`demand|${key}`, () => api.demand(region, scenario));
   return (
-    <Async state={s} rows={2} label="Loading demand projection">
+    <Async state={s} rows={2} label={tr("Loading demand projection")}>
       {(d: DemandResponse) => {
         const yrs = d.years.map((y) => String(y.year));
         const sectors = ["agriculture", "domestic", "industry"] as const;
         return (
           <div className="space-y-5">
-            <Card title="Water demand projection by sector" subtitle="Transparent projection, not an ML forecast" actions={<MeasureBadge m={d.years[0]?.total} small />}>
-              <Plot filename="demand-projection" volumeUnit="MCM/yr" ariaLabel="Projected annual water demand by sector" height={320}
+            <Card title={tr("Water demand projection by sector")} subtitle={tr("Transparent projection, not an ML forecast")} actions={<MeasureBadge m={d.years[0]?.total} small />}>
+              <Plot filename="demand-projection" volumeUnit={tr("MCM/yr")} ariaLabel={tr("Projected annual water demand by sector")} height={320}
                 data={sectors.map((k) => ({ type: "bar", name: k[0].toUpperCase() + k.slice(1), x: yrs, y: d.years.map((y) => y[k].value), marker: { color: SECTOR_COLOR[k], line: { color: "#fff", width: 2 } }, hovertemplate: "%{y:,.0f} MCM" }))}
-                layout={baseLayout({ barmode: "stack", yaxis: { ...(baseLayout().yaxis as object), title: axisTitle("MCM per year") }, xaxis: { ...(baseLayout().xaxis as object), title: axisTitle("Year"), type: "category" } })} />
-              <div className="overflow-x-auto" tabIndex={0} role="region" aria-label="Demand projection table">
+                layout={baseLayout({ barmode: "stack", yaxis: { ...(baseLayout().yaxis as object), title: axisTitle(tr("MCM per year")) }, xaxis: { ...(baseLayout().xaxis as object), title: axisTitle("Year"), type: "category" } })} />
+              <div className="overflow-x-auto" tabIndex={0} role="region" aria-label={tr("Demand projection table")}>
                 <table className="mt-2 w-full min-w-[520px] text-[12.5px]">
-                  <thead className="text-left text-muted"><tr className="border-b border-border"><th className="py-1 font-medium">Year</th><th className="text-right font-medium">Population</th><th className="text-right font-medium">Domestic</th><th className="text-right font-medium">Total ({displayUnit("MCM")})</th></tr></thead>
+                  <thead className="text-left text-muted"><tr className="border-b border-border"><th className="py-1 font-medium">{tr("Year")}</th><th className="text-right font-medium">{tr("Population")}</th><th className="text-right font-medium">{tr("Domestic")}</th><th className="text-right font-medium">{tr("Total")} ({displayUnit("MCM")})</th></tr></thead>
                   <tbody>{d.years.map((y) => (
                     <tr key={y.year} className="border-b border-border/60"><td className="py-1">{y.year}</td><td className="text-right tabular-nums">{fmtMeasure(y.population)}</td><td className="text-right tabular-nums">{fmtMeasure(y.domestic)}</td><td className="text-right tabular-nums">{fmtMeasure(y.total)}</td></tr>
                   ))}</tbody>
@@ -324,28 +324,28 @@ function Groundwater() {
   const { region } = useRegionScenario();
   const s = useApi(`gw|${region}`, () => api.groundwater(region));
   return (
-    <Async state={s} rows={2} label="Loading GRACE series">
+    <Async state={s} rows={2} label={tr("Loading GRACE series")}>
       {(g: GroundwaterResponse) => !g.available ? (
-        <EmptyState title="GRACE data not loaded">{g.instructions}</EmptyState>
+        <EmptyState title={tr("GRACE data not loaded")}>{g.instructions}</EmptyState>
       ) : (
         <div className="space-y-5">
           <div className="grid gap-3 sm:grid-cols-2">
-            <KpiCard label="Latest monthly anomaly" m={g.series?.points.at(-1)?.v} hint={<span>{g.series?.points.at(-1)?.t}</span>} />
-            <KpiCard label="Months of data" hint={<span>{g.series?.points[0]?.t} to {g.series?.points.at(-1)?.t}</span>}>
+            <KpiCard label={tr("Latest monthly anomaly")} m={g.series?.points.at(-1)?.v} hint={<span>{g.series?.points.at(-1)?.t}</span>} />
+            <KpiCard label={tr("Months of data")} hint={<span>{g.series?.points[0]?.t} to {g.series?.points.at(-1)?.t}</span>}>
               <div className="text-[28px] font-semibold tabular-nums">{g.series?.points.length}</div>
             </KpiCard>
           </div>
-          <Card title="Terrestrial water storage anomaly over Bangladesh" subtitle={g.note}
+          <Card title={tr("Terrestrial water storage anomaly over Bangladesh")} subtitle={g.note}
             actions={<span className="flex gap-1"><ProvenanceBadge p="historical" small /><ProvenanceBadge p="predicted" small /></span>}>
-            <Plot filename="grace-storage" ariaLabel="GRACE terrestrial water storage anomaly with deseasonalised series and projection" height={340}
+            <Plot filename="grace-storage" ariaLabel={tr("GRACE terrestrial water storage anomaly with deseasonalised series and projection")} height={340}
               data={[
-                { type: "scatter", mode: "lines", name: "Monthly anomaly", x: g.series!.points.map((p) => p.t), y: g.series!.points.map((p) => p.v.value), line: { color: "#CBD5E1", width: 1.5 }, hovertemplate: "%{y:.1f} cm" },
-                { type: "scatter", mode: "lines", name: "Seasonal cycle removed", x: g.deseasonalised!.points.map((p) => p.t), y: g.deseasonalised!.points.map((p) => p.v.value), line: { color: SERIES[0], width: 2 }, hovertemplate: "%{y:.1f} cm" },
+                { type: "scatter", mode: "lines", name: tr("Monthly anomaly"), x: g.series!.points.map((p) => p.t), y: g.series!.points.map((p) => p.v.value), line: { color: "#CBD5E1", width: 1.5 }, hovertemplate: "%{y:.1f} cm" },
+                { type: "scatter", mode: "lines", name: tr("Seasonal cycle removed"), x: g.deseasonalised!.points.map((p) => p.t), y: g.deseasonalised!.points.map((p) => p.v.value), line: { color: SERIES[0], width: 2 }, hovertemplate: "%{y:.1f} cm" },
                 { type: "scatter", mode: "lines", x: g.projection!.points.map((p) => p.t), y: g.projection!.points.map((p) => p.v.uncertainty?.high), line: { width: 0 }, showlegend: false, hoverinfo: "skip" },
-                { type: "scatter", mode: "lines", name: "Projection 95% interval (Predicted)", x: g.projection!.points.map((p) => p.t), y: g.projection!.points.map((p) => p.v.uncertainty?.low), fill: "tonexty", fillcolor: "rgba(98,80,214,0.12)", line: { width: 0 }, hoverinfo: "skip" },
+                { type: "scatter", mode: "lines", name: tr("Projection 95% interval (Predicted)"), x: g.projection!.points.map((p) => p.t), y: g.projection!.points.map((p) => p.v.uncertainty?.low), fill: "tonexty", fillcolor: "rgba(98,80,214,0.12)", line: { width: 0 }, hoverinfo: "skip" },
                 { type: "scatter", mode: "lines", name: "12-month projection", x: g.projection!.points.map((p) => p.t), y: g.projection!.points.map((p) => p.v.value), line: { color: SERIES[4], width: 2, dash: "dash" }, hovertemplate: "%{y:.1f} cm" },
               ]}
-              layout={baseLayout({ yaxis: { ...(baseLayout().yaxis as object), title: axisTitle("Equivalent water height anomaly (cm)") }, xaxis: { ...(baseLayout().xaxis as object), title: axisTitle("Month (gap 2017–2018 between missions)") } })} />
+              layout={baseLayout({ yaxis: { ...(baseLayout().yaxis as object), title: axisTitle(tr("Equivalent water height anomaly (cm)")) }, xaxis: { ...(baseLayout().xaxis as object), title: axisTitle("Month (gap 2017–2018 between missions)") } })} />
           </Card>
         </div>
       )}
@@ -387,8 +387,8 @@ export default function PredictionLab() {
     <div className="space-y-5">
       <div className="flex flex-wrap items-center gap-2">
         <div className="flex flex-wrap gap-2">
-          <Segmented label="Section" value={tab} onChange={setTab} options={[{ value: "forecast", label: "Water balance forecast" }, { value: "demand", label: "Demand projection" }, { value: "groundwater", label: "Groundwater (GRACE)" }]} />
-          {tab === "forecast" && <Segmented label="Forecast horizon" value={horizon} onChange={setHorizon} options={HORIZONS.map((h) => ({ value: h, label: `${h} mo` }))} />}
+          <Segmented label={tr("Section")} value={tab} onChange={setTab} options={[{ value: "forecast", label: tr("Water balance forecast") }, { value: "demand", label: tr("Demand projection") }, { value: "groundwater", label: tr("Groundwater (GRACE)") }]} />
+          {tab === "forecast" && <Segmented label={tr("Forecast horizon")} value={horizon} onChange={setHorizon} options={HORIZONS.map((h) => ({ value: h, label: `${h} mo` }))} />}
         </div>
       </div>
       {tab === "forecast" && <WaterBalanceForecast horizon={horizon} />}

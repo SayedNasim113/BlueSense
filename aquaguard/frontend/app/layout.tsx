@@ -1,6 +1,7 @@
 import type { Metadata, Viewport } from "next";
 import { Hind_Siliguri, Inter } from "next/font/google";
 import { CopilotPanel } from "@/components/copilot/CopilotPanel";
+import { LocaleRoot } from "@/components/i18n/LocaleRoot";
 import { CommandPalette } from "@/components/layout/CommandPalette";
 import { Header } from "@/components/layout/Header";
 import { HideOnDocs } from "@/components/layout/HideOnDocs";
@@ -23,9 +24,7 @@ export default function RootLayout({ children }: { children: React.ReactNode }) 
   return (
     <html lang="en" className={`${inter.variable} ${hind.variable}`}>
       <body className="antialiased">
-        <a href="#main" className="sr-only focus:not-sr-only focus:fixed focus:left-2 focus:top-2 focus:z-50 focus:rounded focus:bg-white focus:px-3 focus:py-2 focus:text-primary">
-          Skip to content
-        </a>
+        <LocaleRoot>
         <HideOnDocs><UrlSync /></HideOnDocs>
         <div className="flex min-h-screen">
           <HideOnDocs><Sidebar /></HideOnDocs>
@@ -40,6 +39,7 @@ export default function RootLayout({ children }: { children: React.ReactNode }) 
         <HideOnDocs><CopilotPanel /></HideOnDocs>
         <CommandPalette />
         <Toaster />
+        </LocaleRoot>
       </body>
     </html>
   );

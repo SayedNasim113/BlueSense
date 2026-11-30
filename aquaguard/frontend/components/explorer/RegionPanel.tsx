@@ -16,6 +16,7 @@ import { num, signed } from "@/lib/explorer/analysis";
 import { KIND_LABEL, type MapSelection } from "@/lib/explorer/store";
 import { fmtMeasure } from "@/lib/format";
 import type { MapLayersResponse } from "@/lib/types/contract";
+import { tr } from "@/lib/i18n";
 
 const DRIVER: Record<string, string> = {
   stress: "set by the dry-season stress class (engine estimate)",
@@ -46,16 +47,16 @@ function CurrentWeather({ division, point = false }: { division: string; point?:
   const cur = useApi(`weather-current|${division}`, () => api.weatherCurrent(division));
   const cv = cur.data?.data.values ?? {};
   return (
-    <Section label="Current weather">
-      {cur.error ? <p className="text-muted">Unavailable: {cur.error.message}</p> : !cur.data ? <Skeleton className="h-10 w-full" /> : (
+    <Section label={tr("Current weather")}>
+      {cur.error ? <p className="text-muted">{tr("Unavailable:")} {cur.error.message}</p> : !cur.data ? <Skeleton className="h-10 w-full" /> : (
         <>
           <dl className="grid grid-cols-[minmax(0,1fr)_auto] gap-x-3 gap-y-0.5">
-            {([["temperature_2m", "Temperature"], ["precipitation", "Rain (now)"], ["relative_humidity_2m", "Humidity"], ["wind_speed_10m", "Wind"]] as const).map(([k, label]) => (
+            {([["temperature_2m", tr("Temperature")], ["precipitation", tr("Rain (now)")], ["relative_humidity_2m", tr("Humidity")], ["wind_speed_10m", tr("Wind")]] as const).map(([k, label]) => (
               <Row key={k} k={label} v={cv[k] ? fmtMeasure(cv[k]) : "—"} />
             ))}
           </dl>
           <div className="mt-1 flex flex-wrap items-center gap-1.5"><DataStatusBadge info={fromMeta(cur.data.meta)} compact /></div>
-          <p className="mt-1 text-[11.5px] text-muted">{point ? "This point" : "The division's representative Open-Meteo point"} — a model estimate, not a weather station.</p>
+          <p className="mt-1 text-[11.5px] text-muted">{point ? tr("This point") : tr("The division's representative Open-Meteo point")} — {tr("a model estimate, not a weather station.")}</p>
         </>
       )}
     </Section>
@@ -70,63 +71,62 @@ function DivisionBody({ id, onIntel }: { id: string; onIntel: () => void }) {
   const grace = d?.findings.find((f) => f.id === "grace");
   return (
     <>
-      {intel.error ? <p className="text-muted">Regional analysis unavailable: {intel.error.message}</p> : !d ? <Skeleton className="h-14 w-full" /> : (
+      {intel.error ? <p className="text-muted">{tr("Regional analysis unavailable:")} {intel.error.message}</p> : !d ? <Skeleton className="h-14 w-full" /> : (
         <dl className="grid grid-cols-[minmax(0,1fr)_auto] gap-x-3 gap-y-0.5">
-          <Row k="Area" v={fmtMeasure(d.profile.area)} />
-          <Row k="Districts" v={d.profile.districts} />
-          <Row k="Population (2022)" v={fmtMeasure(d.profile.population)} />
+          <Row k={tr("Area")} v={fmtMeasure(d.profile.area)} />
+          <Row k={tr("Districts")} v={d.profile.districts} />
+          <Row k={tr("Population (2022)")} v={fmtMeasure(d.profile.population)} />
         </dl>
       )}
       <CurrentWeather division={id} />
       {d && (
-        <Section label="Last 12 complete months">
+        <Section label={tr("Last 12 complete months")}>
           {d.last12 ? (
             <dl className="grid grid-cols-[minmax(0,1fr)_auto] gap-x-3 gap-y-0.5">
-              <Row k="Rainfall" v={`${num(d.last12.rain)} mm`} />
+              <Row k={tr("Rainfall")} v={`${num(d.last12.rain)} mm`} />
               <Row k="vs 1991–2020 normal" v={signed(d.last12.rainDeparturePct, 0, "%")} />
-              <Row k="Mean temperature" v={`${num(d.last12.tmean, 1)} °C (${signed(d.last12.tmeanAnomaly, 1, " °C")})`} />
-              <Row k="Period" v={`${d.last12.start} – ${d.last12.end}`} />
+              <Row k={tr("Mean temperature")} v={`${num(d.last12.tmean, 1)} °C (${signed(d.last12.tmeanAnomaly, 1, " °C")})`} />
+              <Row k={tr("Period")} v={`${d.last12.start} – ${d.last12.end}`} />
             </dl>
-          ) : <p className="text-muted">Twelve complete months are not available.</p>}
-          <p className="mt-1 text-[11.5px] text-muted">ERA5 reanalysis at the representative point.</p>
+          ) : <p className="text-muted">{tr("Twelve complete months are not available.")}</p>}
+          <p className="mt-1 text-[11.5px] text-muted">{tr("ERA5 reanalysis at the representative point.")}</p>
         </Section>
       )}
       {d && (
-        <Section label="Scarcity risk (estimated)">
-          <RiskPill label={d.risk.label} level={d.risk.level} />
+        <Section label={tr("Scarcity risk (estimated)")}>
+          <RiskPill label={tr(d.risk.label)} level={d.risk.level} />
           <p className="mt-1 text-[12px] text-muted">
-            {DRIVER[d.risk.driver]}. Dry-season stress ratio {num(d.risk.dryStressRatio, 3)} ({d.risk.stressClass});
+            {tr(DRIVER[d.risk.driver])}. Dry-season stress ratio {num(d.risk.dryStressRatio, 3)} ({d.risk.stressClass});
             dryness {d.risk.drynessClass ?? "not classified"}. Division estimate, not a measurement.
           </p>
         </Section>
       )}
-      <Section label="Prediction">
-        <h4 className="sr-only">Predicted P − ET0, next month</h4>
-        {pred.error ? <p className="text-muted">Unavailable.</p> : !pred.data ? <Skeleton className="h-8 w-full" /> : fc ? (
+      <Section label={tr("Prediction")}>
+        <h4 className="sr-only">{tr("Predicted P − ET0, next month")}</h4>
+        {pred.error ? <p className="text-muted">{tr("Unavailable.")}</p> : !pred.data ? <Skeleton className="h-8 w-full" /> : fc ? (
           <div className="space-y-0.5">
-            <div className="tabular-nums">P − ET0 {fmtMeasure(fc.value)} for {fc.targetMonth}</div>
-            <div className="text-[12px] text-muted">90% interval {fc.value.uncertainty ? `${fc.value.uncertainty.low} to ${fc.value.uncertainty.high} mm` : "—"} · {fc.drynessClass}</div>
+            <div className="tabular-nums">{tr("P − ET0 {value} for {month}", { value: fmtMeasure(fc.value), month: fc.targetMonth })}</div>
+            <div className="text-[12px] text-muted">{tr("90% interval")} {fc.value.uncertainty ? tr("{low} to {high} mm", { low: fc.value.uncertainty.low, high: fc.value.uncertainty.high }) : "—"} · {tr(fc.drynessClass)}</div>
             {fromMeasure(fc.value) && <DataStatusBadge info={fromMeasure(fc.value)} compact />}
           </div>
-        ) : <p className="text-muted">No prediction available.</p>}
+        ) : <p className="text-muted">{tr("No prediction available.")}</p>}
       </Section>
       {d && (
-        <Section label="Water storage (GRACE)">
+        <Section label={tr("Water storage (GRACE)")}>
           {grace ? (
             <>
-              <p className="tabular-nums">Bangladesh: {fmtMeasure(grace.evidence[0]?.measure, { signed: true })} ({grace.evidence[0]?.measure.observedAt})</p>
+              <p className="tabular-nums">{tr("Bangladesh")}: {fmtMeasure(grace.evidence[0]?.measure, { signed: true })} ({grace.evidence[0]?.measure.observedAt})</p>
               <p className="text-[11.5px] text-muted">National context only: GRACE resolves about 300 km, not a single division; total water storage, not a groundwater level.</p>
             </>
-          ) : <p className="text-muted">No GRACE data stored.</p>}
+          ) : <p className="text-muted">{tr("No GRACE data stored.")}</p>}
         </Section>
       )}
-      <Section label="Surface water (JRC)">
+      <Section label={tr("Surface water (JRC)")}>
         <p className="text-[12px] text-muted">Historical occurrence 1984–2021 is a map layer; no per-division statistic is stored, so no percentage is shown.</p>
       </Section>
       <button type="button" onClick={onIntel}
               className="mt-1 inline-flex w-full items-center justify-center gap-1.5 rounded-lg bg-primary px-3 py-1.5 text-[12.5px] font-medium text-white hover:bg-primary-dark">
-        <Sparkles size={14} aria-hidden /> Open spatial intelligence
-      </button>
+        <Sparkles size={14} aria-hidden /> {tr("Open spatial intelligence")}</button>
     </>
   );
 }
@@ -151,29 +151,29 @@ export function RegionPanel({ sel, values, cellsPeriod, onClose, onIntel, onSele
         <div className="flex min-w-0 items-start gap-2">
           <span className="mt-0.5 grid h-7 w-7 shrink-0 place-items-center rounded-lg bg-primary-soft text-primary"><Icon size={15} aria-hidden /></span>
           <div className="min-w-0">
-            <h2 id={headingId} className="text-[15px] font-semibold text-ink">{sel.name}</h2>
+            <h2 id={headingId} className="text-[15px] font-semibold text-ink">{tr(sel.name)}</h2>
             <p className="text-[12px] text-muted">
-              {sel.kind === "district" ? `${sel.name} district (reference boundary) · data for ${divName} division` : KIND_LABEL[sel.kind]}
+              {sel.kind === "district" ? tr("{district} district (reference boundary) · data for {division} division", { district: tr(sel.name), division: tr(divName) }) : tr(KIND_LABEL[sel.kind])}
             </p>
           </div>
         </div>
-        <button type="button" onClick={onClose} aria-label="Close region panel" className="rounded p-1 text-muted hover:bg-bg"><X size={15} aria-hidden /></button>
+        <button type="button" onClick={onClose} aria-label={tr("Close region panel")} className="rounded p-1 text-muted hover:bg-bg"><X size={15} aria-hidden /></button>
       </header>
       <div className="min-h-0 flex-1 space-y-2 overflow-y-auto px-3 py-2 text-[12.5px]">
         {sel.kind === "division" && <DivisionBody id={sel.id} onIntel={onIntel} />}
         {sel.kind === "district" && (
           <>
             <dl className="grid grid-cols-[minmax(0,1fr)_auto] gap-x-3 gap-y-0.5">
-              <Row k="Area" v={district ? fmtMeasure(district.area) : "—"} />
-              <Row k="Population (2022)" v={district ? fmtMeasure(district.population) : "—"} />
-              <Row k="Division" v={divName ?? "—"} />
+              <Row k={tr("Area")} v={district ? fmtMeasure(district.area) : "—"} />
+              <Row k={tr("Population (2022)")} v={district ? fmtMeasure(district.population) : "—"} />
+              <Row k={tr("Division")} v={divName ?? "—"} />
             </dl>
             <p className="rounded-lg bg-[#fffaeb] px-2 py-1.5 text-[12px] text-[#6b4a07]">
-              No district-level water data exists in BlueSense. Weather, risk and analysis are available for {divName} division.
+              {tr("No district-level water data exists in BlueSense. Weather, risk and analysis are available for {division} division.", { division: divName })}
             </p>
             {sel.divisionId && (
               <button type="button" onClick={() => onSelectDivision(sel.divisionId!)} className="w-full rounded-lg border border-control px-3 py-1.5 text-[12.5px] hover:bg-light">
-                Show {divName} division
+                {tr("Show {division} division", { division: divName })}
               </button>
             )}
           </>
@@ -181,44 +181,44 @@ export function RegionPanel({ sel, values, cellsPeriod, onClose, onIntel, onSele
         {sel.kind === "weather_point" && sel.divisionId && (
           <>
             <dl className="grid grid-cols-[minmax(0,1fr)_auto] gap-x-3 gap-y-0.5">
-              <Row k="Coordinates" v={sel.props?.lat !== undefined ? `${Number(sel.props.lat).toFixed(3)}°N ${Number(sel.props.lon).toFixed(3)}°E` : "—"} />
-              <Row k="Represents" v={`${divName} division`} />
+              <Row k={tr("Coordinates")} v={sel.props?.lat !== undefined ? `${Number(sel.props.lat).toFixed(3)}°N ${Number(sel.props.lon).toFixed(3)}°E` : "—"} />
+              <Row k={tr("Represents")} v={`${divName} division`} />
             </dl>
             <CurrentWeather division={sel.divisionId} point />
             <button type="button" onClick={() => onSelectDivision(sel.divisionId!)} className="w-full rounded-lg border border-control px-3 py-1.5 text-[12.5px] hover:bg-light">
-              Show {divName} division
+              {tr("Show {division} division", { division: divName })}
             </button>
           </>
         )}
         {sel.kind === "grace_cell" && (
           <>
             <dl className="grid grid-cols-[minmax(0,1fr)_auto] gap-x-3 gap-y-0.5">
-              <Row k="Centre" v={`${Number(sel.props?.lat).toFixed(3)}°N ${Number(sel.props?.lon).toFixed(3)}°E`} />
+              <Row k={tr("Centre")} v={`${Number(sel.props?.lat).toFixed(3)}°N ${Number(sel.props?.lon).toFixed(3)}°E`} />
               <Row k={`TWS anomaly${cellsPeriod ? ` (${cellsPeriod})` : ""}`} v={
                 <span className="inline-flex items-center gap-1">{signed(Number(sel.props?.v), 1, " cm")}</span>} />
-              <Row k="Baseline" v="2004–2009 mean" />
-              <Row k="Uncertainty" v="Not in the stored product" />
+              <Row k={tr("Baseline")} v="2004–2009 mean" />
+              <Row k={tr("Uncertainty")} v={tr("Not in the stored product")} />
             </dl>
             <ul className="list-disc space-y-0.5 pl-4 text-[12px] text-muted">
               <li>0.25° display grid; effective resolution about 300 km: neighbouring cells are not independent.</li>
-              <li>Total water storage anomaly (cm water height), not a groundwater level.</li>
-              <li>Source: GRACE / GRACE-FO, CSR RL06.3 mascons.</li>
+              <li>{tr("Total water storage anomaly (cm water height), not a groundwater level.")}</li>
+              <li>{tr("Source: GRACE / GRACE-FO, CSR RL06.3 mascons.")}</li>
             </ul>
           </>
         )}
         {(sel.kind === "river" || sel.kind === "water") && (
           <>
             <dl className="grid grid-cols-[minmax(0,1fr)_auto] gap-x-3 gap-y-0.5">
-              <Row k="Type" v={String(sel.props?.waterKind ?? "—").replace(/_/g, " ")} />
-              <Row k="Source" v="OpenStreetMap (CARTO basemap)" />
+              <Row k={tr("Type")} v={String(sel.props?.waterKind ?? "—").replace(/_/g, " ")} />
+              <Row k={tr("Source")} v={tr("OpenStreetMap (CARTO basemap)")} />
             </dl>
             <p className="text-[12px] text-muted">
-              Geography only: BlueSense has no discharge, water level or flow data for {sel.kind === "river" ? "rivers" : "water bodies"}.
-              Historical water presence is shown by the JRC surface-water layer (1984–2021).
+              {sel.kind === "river" ? tr("Geography only: BlueSense has no discharge, water level or flow data for rivers.") : tr("Geography only: BlueSense has no discharge, water level or flow data for water bodies.")}
+              {" "}{tr("Historical water presence is shown by the JRC surface-water layer (1984–2021).")}
             </p>
           </>
         )}
-        <p className="flex items-center gap-1 text-[11px] text-muted"><span className="h-2 w-2 rounded-full bg-[#F59E0B]" aria-hidden />Selected on the map (amber outline)</p>
+        <p className="flex items-center gap-1 text-[11px] text-muted"><span className="h-2 w-2 rounded-full bg-[#F59E0B]" aria-hidden />{tr("Selected on the map (amber outline)")}</p>
       </div>
     </section>
   );

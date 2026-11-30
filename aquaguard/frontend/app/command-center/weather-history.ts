@@ -4,6 +4,7 @@ import { effectiveRange, useDateBounds } from "@/components/layout/DateFilter";
 import { api } from "@/lib/api/client";
 import { useApi } from "@/lib/api/useApi";
 import { useAppStore } from "@/lib/store";
+import { tr } from "@/lib/i18n";
 
 /** One weather source for Water Rhythm and both existing monthly charts. */
 export function useCommandWeather(region: string) {
@@ -11,7 +12,7 @@ export function useCommandWeather(region: string) {
   const currentProbe = probe.data?.data.region.id === region ? probe.data : undefined;
   const times = currentProbe?.data.series.flatMap((s) => s.t).sort() ?? [];
   const first = times[0] ?? null, latest = times.at(-1) ?? null;
-  const bounds = latest ? { min: "1991-01", max: latest.slice(0, 7), label: "Weather trends",
+  const bounds = latest ? { min: "1991-01", max: latest.slice(0, 7), label: tr("Weather trends"),
     defaultFrom: first?.slice(0, 7), defaultTo: latest.slice(0, 7) } : null;
   useDateBounds(bounds);
   const dateRange = useAppStore((s) => s.dateRange);

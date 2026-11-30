@@ -12,6 +12,7 @@ import { api } from "@/lib/api/client";
 import { useAppStore } from "@/lib/store";
 import type { SearchItem } from "@/lib/types/contract";
 import { MODULES, SETTINGS } from "./nav";
+import { tr } from "@/lib/i18n";
 
 const ICONS: Record<SearchItem["type"], typeof Search> = {
   region: MapPin, module: SquareStack, indicator: Gauge, source: Database, alert: Bell,
@@ -103,20 +104,20 @@ export function CommandPalette() {
   };
 
   return (
-    <Modal open={open} onClose={() => setOpen(false)} title="Search BlueSense" size="lg" initialFocus={input}
-           description="Regions, modules, indicators and alerts. Use the arrow keys and Enter.">
+    <Modal open={open} onClose={() => setOpen(false)} title={tr("Search BlueSense")} size="lg" initialFocus={input}
+           description={tr("Regions, modules, indicators and alerts. Use the arrow keys and Enter.")}>
       <div className="flex items-center gap-2 rounded-lg border border-control bg-white px-3 py-2">
         <Search size={16} aria-hidden className="text-muted" />
         <input ref={input} value={q} onChange={(e) => setQ(e.target.value)} onKeyDown={onKeyDown}
                role="combobox" aria-expanded={items.length > 0} aria-controls={listId} aria-autocomplete="list"
                aria-activedescendant={items[active] ? `${listId}-${active}` : undefined}
-               aria-label="Search" placeholder="Search regions, modules, indicators…"
+               aria-label={tr("Search")} placeholder={tr("Search regions, modules, indicators…")}
                className="w-full bg-transparent text-[14px] text-ink outline-none placeholder:text-muted" />
       </div>
       <p className="sr-only" aria-live="polite">
-        {status === "loading" ? "Searching" : `${items.length} results`}
+        {status === "loading" ? tr("Searching") : `${items.length} results`}
       </p>
-      <ul id={listId} role="listbox" aria-label="Search results" className="mt-2 max-h-[50vh] overflow-y-auto">
+      <ul id={listId} role="listbox" aria-label={tr("Search results")} className="mt-2 max-h-[50vh] overflow-y-auto">
         {items.map((it, i) => {
           const Icon = ICONS[it.type];
           return (
@@ -125,14 +126,14 @@ export function CommandPalette() {
                 className={`flex cursor-pointer items-start gap-2.5 rounded-lg px-3 py-2 ${i === active ? "bg-light" : ""}`}>
               <Icon size={16} aria-hidden className="mt-0.5 shrink-0 text-primary" />
               <span className="min-w-0">
-                <span className="block text-[13.5px] font-medium text-ink">{it.label}</span>
-                <span className="block truncate text-[12px] text-muted">{it.type} · {it.description}</span>
+                <span className="block text-[13.5px] font-medium text-ink">{it.type === "module" ? tr(it.label) : it.label}</span>
+                <span className="block truncate text-[12px] text-muted">{tr(it.type)} · {it.type === "module" ? tr(it.description) : it.description}</span>
               </span>
             </li>
           );
         })}
         {status === "error" && <li className="px-3 py-2 text-[12.5px] text-muted">Search is unavailable; modules are listed instead.</li>}
-        {q.trim() && status === "idle" && !items.length && <li className="px-3 py-2 text-[12.5px] text-muted">No results for “{q}”.</li>}
+        {q.trim() && status === "idle" && !items.length && <li className="px-3 py-2 text-[12.5px] text-muted">{tr("No results for “{q}”.", { q })}</li>}
       </ul>
     </Modal>
   );
@@ -141,11 +142,11 @@ export function CommandPalette() {
 export function SearchButton() {
   const setOpen = useAppStore((s) => s.setPaletteOpen);
   return (
-    <button type="button" onClick={() => setOpen(true)} aria-keyshortcuts="Control+K Meta+K" title="Search (Ctrl+K)"
+    <button type="button" onClick={() => setOpen(true)} aria-keyshortcuts="Control+K Meta+K" title={tr("Search (Ctrl+K)")}
             className="inline-flex items-center gap-2 rounded-lg border border-control/60 bg-white/80 px-2.5 py-1.5 text-[13px] text-muted transition hover:border-primary hover:text-ink">
       <Search size={15} aria-hidden />
-      <span className="sr-only lg:not-sr-only">Search</span>
-      <kbd aria-hidden className="hidden rounded border border-border px-1 text-[10.5px] font-medium lg:inline">Ctrl K</kbd>
+      <span className="sr-only lg:not-sr-only">{tr("Search")}</span>
+      <kbd aria-hidden className="hidden rounded border border-border px-1 text-[10.5px] font-medium lg:inline">{tr("Ctrl K")}</kbd>
     </button>
   );
 }

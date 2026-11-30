@@ -16,6 +16,7 @@ import { api } from "@/lib/api/client";
 import { useApi } from "@/lib/api/useApi";
 import { downloadText, fmtMeasure, toCsv } from "@/lib/format";
 import type { DivisionIndicators, DivisionRow, IndicatorClass, IndicatorDef } from "@/lib/types/contract";
+import { tr } from "@/lib/i18n";
 
 const BangladeshMap = dynamic(() => import("@/components/maps/BangladeshMap").then((m) => m.BangladeshMap), {
   ssr: false, loading: () => <Skeleton className="h-[380px] w-full" />,
@@ -35,27 +36,26 @@ function range(c: IndicatorClass, unit: string): string {
 }
 
 export function ClassChip({ c }: { c: IndicatorClass | null | undefined }) {
-  if (!c) return <span className="text-[12px] text-muted">no class</span>;
+  if (!c) return <span className="text-[12px] text-muted">{tr("no class")}</span>;
   return (
     <span className="inline-flex items-center gap-1 text-[12px]">
       <span className="h-2.5 w-2.5 rounded-sm border border-black/10" style={{ background: TONE_COLOR[c.tone] }} aria-hidden />
-      {c.label}
+      {tr(c.label)}
     </span>
   );
 }
 
 function Legend({ def }: { def: IndicatorDef }) {
   return (
-    <ul className="flex flex-wrap gap-x-3 gap-y-1" aria-label={`Legend: ${def.label}`}>
+    <ul className="flex flex-wrap gap-x-3 gap-y-1" aria-label={tr("Legend: {name}", { name: tr(def.label) })}>
       {def.classes.map((c) => (
         <li key={c.label} className="inline-flex items-center gap-1.5 text-[12px] text-ink">
           <span className="h-3 w-3 rounded-sm border border-black/10" style={{ background: TONE_COLOR[c.tone] }} aria-hidden />
-          {c.label} <span className="text-muted">({range(c, def.unit)})</span>
+          {tr(c.label)} <span className="text-muted">({range(c, def.unit)})</span>
         </li>
       ))}
       <li className="inline-flex items-center gap-1.5 text-[12px] text-ink">
-        <span className="h-3 w-3 rounded-sm border border-black/10" style={{ background: NO_CLASS }} aria-hidden /> No class / no data
-      </li>
+        <span className="h-3 w-3 rounded-sm border border-black/10" style={{ background: NO_CLASS }} aria-hidden /> {tr("No class / no data")}</li>
     </ul>
   );
 }
@@ -73,13 +73,13 @@ export function ScarcityMap({ data, selected, onSelect }: { data: DivisionIndica
   const sample = data.divisions[0]?.values[key];
   const status = sample ? fromMeasure(sample) : null;
   return (
-    <Card title="Scarcity map (weather-derived)" subtitle="Value at each division's representative point — click a division to select it"
+    <Card title={tr("Scarcity map (weather-derived)")} subtitle={tr("Value at each division's representative point — click a division to select it")}
           actions={status && <DataStatusBadge info={status} compact />}>
       <div className="mb-2 overflow-x-auto">
-        <Segmented label="Map indicator" value={key} onChange={setKey} options={MAP_KEYS.map((k) => ({ value: k, label: SHORT[k] }))} />
+        <Segmented label={tr("Map indicator")} value={key} onChange={setKey} options={MAP_KEYS.map((k) => ({ value: k, label: tr(SHORT[k]) }))} />
       </div>
       <div className="relative">
-        {geo.error && <ErrorCard error={geo.error} onRetry={geo.retry} title="Boundaries could not be loaded" />}
+        {geo.error && <ErrorCard error={geo.error} onRetry={geo.retry} title={tr("Boundaries could not be loaded")} />}
         {geo.data ? (
           <BangladeshMap divisions={geo.data} districts={EMPTY} values={{}} colors={colors} onHover={setHover}
                          layers={{ ...DEFAULT_LAYERS, terrain: false, extrude: false, rivers: false }} flat height={380}
@@ -87,7 +87,7 @@ export function ScarcityMap({ data, selected, onSelect }: { data: DivisionIndica
         ) : !geo.error && <Skeleton className="h-[380px] w-full" />}
         {h && (
           <div className="glass pointer-events-none absolute left-3 top-3 max-w-[240px] p-2.5 text-[12.5px]" role="status">
-            <p className="font-semibold text-ink">{h.name}</p>
+            <p className="font-semibold text-ink">{tr(h.name)}</p>
             <p className="tabular-nums text-ink">{fmtMeasure(h.values[key])}</p>
             <ClassChip c={h.classes[key]} />
           </div>
@@ -112,23 +112,23 @@ export function DivisionTable({ data, selected, onSelect }: { data: DivisionIndi
     return (va - vb) * sort.dir;
   });
   const exportCsv = () => downloadText("aquaguard-division-indicators.csv", toCsv([
-    ["Division", ...COLS.flatMap((c) => [`${c.label} (${data.divisions[0]?.values[c.key]?.unit ?? ""})`, `${c.label} class`]), "Observed (rain)", "Observed (dryness)"],
+    [tr("Division"), ...COLS.flatMap((c) => [`${tr(c.label)} (${data.divisions[0]?.values[c.key]?.unit ?? ""})`, `${tr(c.label)} class`]), tr("Observed (rain)"), tr("Observed (dryness)")],
     ...[data.national, ...data.divisions].map((r: DivisionRow) => [r.name, ...COLS.flatMap((c) => [r.values[c.key]?.value ?? null, r.classes[c.key]?.label ?? ""]),
       r.values.rain_30d_anomaly?.observedAt ?? "", r.values.dryness_3m?.observedAt ?? ""]),
   ]));
   return (
-    <Card title="Regional risk table" subtitle="Weather-derived indicators per division (national row = area-weighted estimate)"
-          actions={<button type="button" onClick={exportCsv} className="inline-flex items-center gap-1 rounded-md px-2 py-1 text-[12px] font-medium text-muted transition hover:bg-light hover:text-ink"><Download size={13} aria-hidden /> CSV</button>}>
-      <div className="overflow-x-auto" tabIndex={0} role="region" aria-label="Regional risk table (scrollable)">
+    <Card title={tr("Regional risk table")} subtitle={tr("Weather-derived indicators per division (national row = area-weighted estimate)")}
+          actions={<button type="button" onClick={exportCsv} className="inline-flex items-center gap-1 rounded-md px-2 py-1 text-[12px] font-medium text-muted transition hover:bg-light hover:text-ink"><Download size={13} aria-hidden /> {tr("CSV")}</button>}>
+      <div className="overflow-x-auto" tabIndex={0} role="region" aria-label={tr("Regional risk table (scrollable)")}>
         <table className="w-full min-w-[860px] text-[12.5px]">
           <thead className="text-left text-muted">
             <tr className="border-b border-border">
-              <th scope="col" className="py-1.5 pr-2 font-medium">Division</th>
+              <th scope="col" className="py-1.5 pr-2 font-medium">{tr("Division")}</th>
               {COLS.map((c) => (
                 <th key={c.key} scope="col" className="pr-2 font-medium" aria-sort={sort.key === c.key ? (sort.dir === 1 ? "ascending" : "descending") : "none"}>
                   <button type="button" onClick={() => setSort((s) => ({ key: c.key, dir: s.key === c.key ? (s.dir === 1 ? -1 : 1) : 1 }))}
                           className="inline-flex items-center gap-1 rounded px-1 py-0.5 text-left transition hover:bg-light hover:text-ink">
-                    {c.label} <ArrowDownUp size={12} aria-hidden />
+                    {tr(c.label)} <ArrowDownUp size={12} aria-hidden />
                   </button>
                 </th>
               ))}
@@ -143,7 +143,7 @@ export function DivisionTable({ data, selected, onSelect }: { data: DivisionIndi
                   <th scope="row" className="py-1.5 pr-2 text-left">
                     <button type="button" onClick={() => onSelect(isNational ? "bd" : r.id)} aria-pressed={active}
                             className="rounded px-1 text-left font-medium text-primary hover:underline">
-                      {isNational ? "Bangladesh (estimate)" : r.name}
+                      {isNational ? tr("Bangladesh (estimate)") : tr(r.name)}
                     </button>
                   </th>
                   {COLS.map((c) => (

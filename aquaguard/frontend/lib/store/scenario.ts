@@ -1,5 +1,6 @@
 /** Pure helpers for scenarios and their URL form (?region=dhaka&rain=-20&temp=1&demand=10&gw=-20&eff=0.75&loss=30). */
 import { BASELINE, type Scenario } from "../types/contract";
+import { tr } from "@/lib/i18n";
 
 export const SCENARIO_URL_KEYS: Record<keyof Scenario, string> = {
   rainfallChangePct: "rain",
@@ -68,14 +69,14 @@ export function scenarioBody(s: Scenario): Scenario {
 
 export function describeScenario(s: Scenario): string {
   const parts: string[] = [];
-  if (s.rainfallChangePct) parts.push(`Rain ${s.rainfallChangePct > 0 ? "+" : ""}${s.rainfallChangePct}%`);
-  if (s.temperatureChangeC) parts.push(`Temp ${s.temperatureChangeC > 0 ? "+" : ""}${s.temperatureChangeC} °C`);
-  if (s.demandChangePct) parts.push(`Demand ${s.demandChangePct > 0 ? "+" : ""}${s.demandChangePct}%`);
+  if (s.rainfallChangePct) parts.push(tr("Rain {v}%", { v: `${s.rainfallChangePct > 0 ? "+" : ""}${s.rainfallChangePct}` }));
+  if (s.temperatureChangeC) parts.push(tr("Temp {v} °C", { v: `${s.temperatureChangeC > 0 ? "+" : ""}${s.temperatureChangeC}` }));
+  if (s.demandChangePct) parts.push(tr("Demand {v}%", { v: `${s.demandChangePct > 0 ? "+" : ""}${s.demandChangePct}` }));
   if (s.agriculturalDemandChangePct)
-    parts.push(`Agriculture ${s.agriculturalDemandChangePct > 0 ? "+" : ""}${s.agriculturalDemandChangePct}%`);
+    parts.push(tr("Agriculture {v}%", { v: `${s.agriculturalDemandChangePct > 0 ? "+" : ""}${s.agriculturalDemandChangePct}` }));
   if (s.groundwaterAvailabilityPct)
-    parts.push(`Groundwater ${s.groundwaterAvailabilityPct > 0 ? "+" : ""}${s.groundwaterAvailabilityPct}%`);
-  if (s.irrigationEfficiency !== null) parts.push(`Irrigation eff. ${s.irrigationEfficiency}`);
-  if (s.pipelineLossPct !== null) parts.push(`Pipe loss ${s.pipelineLossPct}%`);
+    parts.push(tr("Groundwater {v}%", { v: `${s.groundwaterAvailabilityPct > 0 ? "+" : ""}${s.groundwaterAvailabilityPct}` }));
+  if (s.irrigationEfficiency !== null) parts.push(tr("Irrigation eff. {v}", { v: s.irrigationEfficiency }));
+  if (s.pipelineLossPct !== null) parts.push(tr("Pipe loss {v}%", { v: s.pipelineLossPct }));
   return parts.join(" · ");
 }

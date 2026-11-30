@@ -1,4 +1,5 @@
 import type { WeatherSeries } from "@/lib/types/contract";
+import { tr } from "@/lib/i18n";
 
 export type RhythmMode = "rainfall" | "balance" | "dryness";
 export interface RhythmPoint {
@@ -54,13 +55,13 @@ export function availableIndices(points: RhythmPoint[], mode: RhythmMode): numbe
 
 /** Same dry/wet thresholds as backend services/indicators.py; this is a z-score, not fitted SPI. */
 export function drynessInterpretation(z: number): string {
-  if (z <= -2) return "Extremely dry";
-  if (z <= -1.5) return "Severely dry";
-  if (z <= -1) return "Moderately dry";
-  if (z >= 2) return "Extremely wet";
-  if (z >= 1.5) return "Very wet";
-  if (z >= 1) return "Moderately wet";
-  return "Near normal";
+  if (z <= -2) return tr("Extremely dry");
+  if (z <= -1.5) return tr("Severely dry");
+  if (z <= -1) return tr("Moderately dry");
+  if (z >= 2) return tr("Extremely wet");
+  if (z >= 1.5) return tr("Very wet");
+  if (z >= 1) return tr("Moderately wet");
+  return tr("Near normal");
 }
 
 /** Straight segments preserve point values. A missing observation always starts a new path. */

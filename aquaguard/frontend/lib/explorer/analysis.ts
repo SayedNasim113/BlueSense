@@ -4,6 +4,7 @@
  * cause. Kept free of React so it is unit-tested.
  */
 import type { OverviewRow } from "@/lib/types/contract";
+import { tr } from "@/lib/i18n";
 
 export const RISK_LABELS = ["Low", "Low-medium", "Medium-high", "High", "Extremely high"] as const;
 
@@ -60,12 +61,15 @@ export function patterns(rows: OverviewRow[]): Pattern[] {
   const top = div.filter((r) => r.risk.level === maxLevel);
   out.push({
     id: "risk-top", basis: "estimated (engine + ML)", regions: top.map((r) => r.id),
-    text: `${top.length === div.length ? "All divisions share" : `${list(top.map((r) => r.name))} ${top.length > 1 ? "have" : "has"}`} the highest estimated scarcity risk (${RISK_LABELS[maxLevel]}).`,
+    text: top.length === div.length
+      ? tr("All divisions share the highest estimated scarcity risk ({risk}).", { risk: tr(RISK_LABELS[maxLevel]) })
+      : tr(top.length > 1 ? "{names} have the highest estimated scarcity risk ({risk})." : "{names} has the highest estimated scarcity risk ({risk}).",
+           { names: list(top.map((r) => tr(r.name))), risk: tr(RISK_LABELS[maxLevel]) }),
   });
   const stressDriven = div.filter((r) => r.risk.driver === "stress" || r.risk.driver === "both");
   if (stressDriven.length) {
     out.push({ id: "risk-driver", basis: "estimated (engine + ML)", regions: stressDriven.map((r) => r.id),
-               text: `In ${stressDriven.length} of ${div.length} divisions the estimated risk level is set by the dry-season stress class (engine estimate), not by the predicted dryness.` });
+               text: tr("In {n} of {total} divisions the estimated risk level is set by the dry-season stress class (engine estimate), not by the predicted dryness.", { n: stressDriven.length, total: div.length }) });
   }
   const withRain = div.filter((r) => r.last12?.rainDeparturePct !== null && r.last12?.rainDeparturePct !== undefined);
   if (withRain.length) {
@@ -74,39 +78,40 @@ export function patterns(rows: OverviewRow[]): Pattern[] {
     const hi = sorted[sorted.length - 1];
     out.push({
       id: "rain-range", basis: "observed (reanalysis)", regions: [lo.id, hi.id],
-      text: `Rainfall over the last 12 complete months ranged from ${signed(lo.last12!.rainDeparturePct, 0, "%")} (${lo.name}) to ${signed(hi.last12!.rainDeparturePct, 0, "%")} (${hi.name}) against the 1991–2020 normal.`,
+      text: tr("Rainfall over the last 12 complete months ranged from {lo} ({loName}) to {hi} ({hiName}) against the 1991–2020 normal.",
+        { lo: signed(lo.last12!.rainDeparturePct, 0, "%"), loName: tr(lo.name), hi: signed(hi.last12!.rainDeparturePct, 0, "%"), hiName: tr(hi.name) }),
     });
     const deficit = withRain.filter((r) => r.last12!.rainDeparturePct! <= -15);
     if (deficit.length) {
       out.push({ id: "rain-deficit", basis: "observed (reanalysis)", regions: deficit.map((r) => r.id),
-                 text: `${list(deficit.map((r) => r.name))}: rainfall at least 15% below normal over the last 12 complete months.` });
+                 text: tr("{names}: rainfall at least 15% below normal over the last 12 complete months.", { names: list(deficit.map((r) => tr(r.name))) }) });
     }
   }
   const dry = div.filter((r) => r.drynessZ !== null && r.drynessZ !== undefined && r.drynessZ <= -1);
   if (dry.length) {
     out.push({ id: "dry", basis: "derived", regions: dry.map((r) => r.id),
-               text: `${list(dry.map((r) => `${r.name} (${r.drynessClass ?? "dry"})`))}: seasonal dryness at least moderately dry (3-month P − ET0, SPI classes).` });
+               text: tr("{names}: seasonal dryness at least moderately dry (3-month P − ET0, SPI classes).", { names: list(dry.map((r) => `${tr(r.name)} (${tr(r.drynessClass ?? "dry")})`)) }) });
   }
   const missing = div.filter((r) => !r.last12);
   out.push({ id: "coverage", basis: "coverage", regions: missing.map((r) => r.id),
-             text: missing.length ? `${list(missing.map((r) => r.name))}: no 12 complete months of weather data, so no rainfall comparison.`
-               : "All eight divisions have 12 complete months of weather data; no district-level water data exists (districts are reference boundaries)." });
+             text: missing.length ? tr("{names}: no 12 complete months of weather data, so no rainfall comparison.", { names: list(missing.map((r) => tr(r.name))) })
+               : tr("All eight divisions have 12 complete months of weather data; no district-level water data exists (districts are reference boundaries).") });
   return out;
 }
 
 function list(names: string[]): string {
   if (names.length <= 1) return names.join("");
-  return `${names.slice(0, -1).join(", ")} and ${names[names.length - 1]}`;
+  return `${names.slice(0, -1).join(", ")} ${tr("and")} ${names[names.length - 1]}`;
 }
 
 /** Year range "YYYY-YYYY" validation for the period comparison form. */
 export function validRange(v: string, min = 1991, max = new Date().getFullYear()): string | null {
   const m = /^(\d{4})-(\d{4})$/.exec(v.trim());
-  if (!m) return "Use the form YYYY-YYYY.";
+  if (!m) return tr("Use the form YYYY-YYYY.");
   const a = Number(m[1]);
   const b = Number(m[2]);
-  if (a < min) return `Weather history starts in ${min}.`;
-  if (b < a) return "The end year must not be before the start year.";
-  if (b > max) return `The end year cannot be after ${max}.`;
+  if (a < min) return tr("Weather history starts in {year}.", { year: min });
+  if (b < a) return tr("The end year must not be before the start year.");
+  if (b > max) return tr("The end year cannot be after {year}.", { year: max });
   return null;
 }

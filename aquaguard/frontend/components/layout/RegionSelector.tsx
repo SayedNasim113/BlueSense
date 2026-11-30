@@ -10,6 +10,7 @@ import { toast } from "@/components/ui/Toast";
 import { api } from "@/lib/api/client";
 import { useApi } from "@/lib/api/useApi";
 import { useAppStore } from "@/lib/store";
+import { getLocale, tr } from "@/lib/i18n";
 
 export function RegionSelector({ id = "region-select", compact = false }: { id?: string; compact?: boolean }) {
   const region = useAppStore((s) => s.selectedRegion);
@@ -23,7 +24,7 @@ export function RegionSelector({ id = "region-select", compact = false }: { id?:
     if (district?.parentId) {
       const division = r.divisions.find((d) => d.id === district.parentId);
       setRegion(district.parentId);
-      toast(`District-level data is not available; showing ${division?.name ?? "its"} division instead of ${district.name}.`);
+      toast(tr("District-level data is not available; showing {division} division instead of {district}.", { division: tr(division?.name ?? "its"), district: tr(district.name) }));
     } else if (region !== r.country.id && !r.divisions.some((d) => d.id === region) && !district) {
       setRegion(r.country.id);
     }
@@ -32,7 +33,7 @@ export function RegionSelector({ id = "region-select", compact = false }: { id?:
   return (
     <label htmlFor={id} className="flex items-center gap-1.5 text-[13px]">
       <MapPin size={15} className="text-primary" aria-hidden />
-      <span className="sr-only">Region</span>
+      <span className="sr-only">{tr("Region")}</span>
       <select
         id={id}
         value={region}
@@ -40,15 +41,14 @@ export function RegionSelector({ id = "region-select", compact = false }: { id?:
         disabled={!r}
         className={`rounded-lg border bg-white px-2 py-1.5 text-[13px] text-ink ${compact ? "max-w-[140px]" : "max-w-[220px]"}`}
       >
-        {!r && <option value={region}>{regions.error ? "Regions unavailable" : "Loading regions…"}</option>}
+        {!r && <option value={region}>{regions.error ? tr("Regions unavailable") : tr("Loading regions…")}</option>}
         {r && (
           <>
-            <option value={r.country.id}>Bangladesh (national)</option>
-            <optgroup label="Divisions">
+            <option value={r.country.id}>{tr("Bangladesh (national)")}</option>
+            <optgroup label={tr("Divisions")}>
               {r.divisions.map((d) => (
                 <option key={d.id} value={d.id}>
-                  {d.name}
-                  {d.nameBn ? ` · ${d.nameBn}` : ""}
+                  {getLocale() === "bn" ? (d.nameBn ?? tr(d.name)) : `${d.name}${d.nameBn ? ` · ${d.nameBn}` : ""}`}
                 </option>
               ))}
             </optgroup>

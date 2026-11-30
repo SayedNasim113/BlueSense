@@ -10,6 +10,7 @@ import type {
   ScarcityResponse, ScenarioRequest, ScenarioResponse, SearchResults, ShapResponse, SourceStatus, SourcesResponse,
   StatusResponse, WeatherResponse, RegionIntel, ExplorerOverview, ExplorerSeries, PeriodComparison,
 } from "../types/contract";
+import { getLocale, tr } from "@/lib/i18n";
 
 export const API_BASE = (process.env.NEXT_PUBLIC_API_URL ?? "http://localhost:8001").replace(/\/$/, "");
 
@@ -19,15 +20,21 @@ export class ApiError extends Error {
   }
 }
 
+/** Adds `lang=bn` when the interface is Bengali: the API then returns its texts (insights, notes, errors) in Bengali.
+ * English requests are unchanged, so the default behaviour and caching stay exactly as before. */
+export function withLang(path: string): string {
+  return getLocale() === "bn" ? `${path}${path.includes("?") ? "&" : "?"}lang=bn` : path;
+}
+
 async function request<T>(path: string, init?: RequestInit): Promise<T> {
   let res: Response;
   try {
-    res = await fetch(`${API_BASE}/api${path}`, init);
+    res = await fetch(`${API_BASE}/api${withLang(path)}`, init);
   } catch {
-    throw new ApiError(0, "Cannot reach the BlueSense API. Check that the backend is running and reachable.", "network");
+    throw new ApiError(0, tr("Cannot reach the BlueSense API. Check that the backend is running and reachable."), "network");
   }
   if (!res.ok) {
-    let detail = `Request failed (${res.status})`;
+    let detail = tr("Request failed ({status})", { status: res.status });
     let code: string | undefined;
     try {
       const j = await res.json();

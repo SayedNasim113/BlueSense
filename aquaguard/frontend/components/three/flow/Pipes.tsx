@@ -16,6 +16,7 @@ import type { FlowState } from "@/lib/types/contract";
 import { particleStep } from "../flow";
 import { useLabelPortal } from "./Labels";
 import { HOVER_COLOR, SELECT_COLOR } from "./Selectable";
+import { tr } from "@/lib/i18n";
 
 export const PIPE_Y = 0.55;
 export const PIPE_COLOR = { intake: "#64748B", main: "#1E40AF", branch: "#0284C7", closed: "#9CA3AF" } as const;
@@ -132,8 +133,8 @@ function Leak({ point, severity, leak, flow, label, running }: {
               style={{ pointerEvents: "none" }}>
           <div className="flex items-center gap-1 whitespace-nowrap rounded border border-[#f3b4b4] bg-white/95 px-1.5 py-0.5 text-[11px] font-semibold text-[#b42318] shadow">
             <AlertTriangle size={11} aria-hidden />
-            <span>Leak {leak.toFixed(3)} m³/s</span>
-            {flow !== null && <span className="font-normal text-[#475569]">· flow {flow.toFixed(3)} m³/s</span>}
+            <span>{tr("Leak {v} m³/s", { v: leak.toFixed(3) })}</span>
+            {flow !== null && <span className="font-normal text-[#475569]">· {tr("flow {v} m³/s", { v: flow.toFixed(3) })}</span>}
           </div>
         </Html>
       )}

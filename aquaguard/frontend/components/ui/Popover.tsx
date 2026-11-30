@@ -6,6 +6,7 @@
  */
 import Link from "next/link";
 import { type ReactNode, useEffect, useId, useRef, useState } from "react";
+import { tr } from "@/lib/i18n";
 
 export function Popover({ trigger, label, children, align = "right", width = "w-80", panelLabel, onOpenChange }: {
   trigger: ReactNode;
@@ -137,8 +138,8 @@ export function Dropdown({ trigger, label, items, header, align = "right" }: {
               <>
                 {it.icon && <span className="mt-0.5 text-muted" aria-hidden>{it.icon}</span>}
                 <span className="min-w-0">
-                  <span className="block font-medium">{it.label}</span>
-                  {it.description && <span className="block text-[12px] text-muted">{it.description}</span>}
+                  <span className="block font-medium">{tr(it.label)}</span>
+                  {it.description && <span className="block text-[12px] text-muted">{tr(it.description)}</span>}
                 </span>
               </>
             );

@@ -517,6 +517,8 @@ class CopilotRequest(Model):
     scenario: ScenarioParams = Field(default_factory=ScenarioParams)
     history: list[ChatTurn] = Field(default_factory=list, max_length=12)
     clientId: str | None = Field(None, max_length=64, pattern=r"^[A-Za-z0-9_-]+$")
+    # optional UI language (backward compatible): the reply language when the message itself does not show one
+    lang: Literal["en", "bn"] | None = None
 
 
 class CopilotReference(Model):
@@ -538,7 +540,8 @@ class CopilotToolCall(Model):
 
 class CopilotResponse(Model):
     answer: str
-    mode: Literal["llm", "fallback"]  # "fallback" is no longer produced (M8: no canned answers)
+    # "fallback" is no longer produced (M8); "smalltalk" = fixed reply to a greeting/thanks/bye, no data, no model call
+    mode: Literal["llm", "fallback", "smalltalk"]
     references: list[CopilotReference]
     intent: str
     tools: list[CopilotToolCall] = Field(default_factory=list)

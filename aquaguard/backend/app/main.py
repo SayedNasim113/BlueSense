@@ -5,14 +5,18 @@ OpenAPI: /api/openapi.json   Docs: /api/docs
 """
 from __future__ import annotations
 
+import json
 import logging
 from contextlib import asynccontextmanager
 
 from fastapi import FastAPI, Request
 from fastapi.middleware.cors import CORSMiddleware
 from fastapi.middleware.gzip import GZipMiddleware
+from starlette.middleware.base import BaseHTTPMiddleware
+from starlette.responses import Response
 
 from . import errors
+from .i18n import localize
 from .routers import (
     command_center,
     copilot,
@@ -77,6 +81,27 @@ app = FastAPI(
 )
 app.add_middleware(CORSMiddleware, allow_origins=settings.cors_origins, allow_methods=["GET", "POST"],
                    allow_headers=["Content-Type"], allow_credentials=False)
+
+
+async def localize_response(request: Request, call_next):
+    """Optional ?lang=bn: Bengali for text fields of JSON responses (app.i18n). Without it nothing changes.
+    Added before GZip, so it runs inside it and sees the uncompressed body; streams (SSE) pass through."""
+    lang = request.query_params.get("lang")
+    response = await call_next(request)
+    if lang != "bn" or not response.headers.get("content-type", "").startswith("application/json"):
+        return response
+    body = b"".join([chunk async for chunk in response.body_iterator])
+    try:
+        data = localize(json.loads(body), "bn")
+    except ValueError:
+        return Response(body, status_code=response.status_code, headers=dict(response.headers))
+    headers = {k: v for k, v in response.headers.items() if k.lower() not in ("content-length", "etag")}
+    headers["Content-Language"] = "bn"
+    return Response(json.dumps(data, ensure_ascii=False, separators=(",", ":")).encode("utf-8"),
+                    status_code=response.status_code, headers=headers, media_type="application/json")
+
+
+app.add_middleware(BaseHTTPMiddleware, dispatch=localize_response)
 app.add_middleware(GZipMiddleware, minimum_size=1000)
 
 

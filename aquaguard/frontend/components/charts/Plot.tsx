@@ -12,6 +12,7 @@ import { volumeLabel, volumePlot } from "@/lib/charts/volume";
 import { convertVolume } from "@/lib/format";
 import { useVolumeUnit } from "@/lib/store/hooks";
 import { Skeleton } from "../ui/States";
+import { tr } from "@/lib/i18n";
 
 const Plotly = dynamic(
   async () => {
@@ -78,7 +79,7 @@ export function Plot({ data, layout, height = 300, filename, ariaLabel, tableKey
           <button type="button" onClick={() => setAsTable((v) => !v)} aria-pressed={asTable}
                   className="inline-flex items-center gap-1 rounded-md px-2 py-1 text-[12px] font-medium text-muted transition hover:bg-light hover:text-ink">
             {asTable ? <BarChart3 size={13} aria-hidden /> : <Table2 size={13} aria-hidden />}
-            {asTable ? "View as chart" : "View as table"}
+            {asTable ? tr("View as chart") : tr("View as table")}
           </button>
         </div>
       )}

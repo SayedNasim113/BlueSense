@@ -27,6 +27,7 @@ import { riskColor } from "@/lib/format";
 import { useAppStore } from "@/lib/store";
 import { useRegionScenario, useVolumeUnit } from "@/lib/store/hooks";
 import type { MapLayersResponse } from "@/lib/types/contract";
+import { tr } from "@/lib/i18n";
 
 const BangladeshMap = dynamic(() => import("@/components/maps/BangladeshMap").then((m) => m.BangladeshMap), {
   ssr: false,
@@ -50,13 +51,13 @@ function ViewTabs({ view, setView }: { view: ExplorerView; setView: (v: Explorer
     refs.current[n]?.focus();
   };
   return (
-    <div role="tablist" aria-label="Explorer views" className="flex gap-1 overflow-x-auto rounded-xl border border-border bg-white/80 p-1 shadow-sm">
+    <div role="tablist" aria-label={tr("Explorer views")} className="flex gap-1 overflow-x-auto rounded-xl border border-border bg-white/80 p-1 shadow-sm">
       {VIEWS.map((v, i) => (
         <button key={v.id} ref={(el) => { refs.current[i] = el; }} type="button" role="tab" id={`explorer-tab-${v.id}`}
                 aria-selected={view === v.id} aria-controls={view === v.id ? "explorer-panel" : undefined} tabIndex={view === v.id ? 0 : -1}
                 onClick={() => setView(v.id)} onKeyDown={(e) => onKey(e, i)}
                 className={`whitespace-nowrap rounded-lg px-3 py-1.5 text-[13px] font-medium transition ${view === v.id ? "bg-primary text-white shadow-sm" : "text-muted hover:bg-light hover:text-ink"}`}>
-          {v.label}
+          {tr(v.label)}
         </button>
       ))}
     </div>
@@ -70,18 +71,18 @@ function MapButtons({ threeD }: { threeD: boolean }) {
   const b = "inline-flex items-center gap-1 rounded-lg border border-border bg-white/95 px-2.5 py-1.5 text-[12.5px] shadow-sm hover:bg-bg";
   return (
     <div className="absolute bottom-3 left-3 z-10 flex flex-wrap gap-2">
-      <button type="button" onClick={() => cameraCommand("reset")} className={b}><RotateCcw size={13} aria-hidden /> Reset view</button>
+      <button type="button" onClick={() => cameraCommand("reset")} className={b}><RotateCcw size={13} aria-hidden /> {tr("Reset view")}</button>
       {threeD && (
         <>
-          <button type="button" onClick={() => cameraCommand("rotateLeft")} className={b} aria-label="Rotate left"><RotateCcw size={13} aria-hidden /></button>
-          <button type="button" onClick={() => cameraCommand("rotateRight")} className={b} aria-label="Rotate right"><RotateCw size={13} aria-hidden /></button>
-          <button type="button" onClick={() => cameraCommand("north")} className={b} aria-label="Face north"><Compass size={13} aria-hidden /></button>
+          <button type="button" onClick={() => cameraCommand("rotateLeft")} className={b} aria-label={tr("Rotate left")}><RotateCcw size={13} aria-hidden /></button>
+          <button type="button" onClick={() => cameraCommand("rotateRight")} className={b} aria-label={tr("Rotate right")}><RotateCw size={13} aria-hidden /></button>
+          <button type="button" onClick={() => cameraCommand("north")} className={b} aria-label={tr("Face north")}><Compass size={13} aria-hidden /></button>
         </>
       )}
       <button type="button" onClick={() => setLite(!lite)} aria-pressed={lite}
-              title={lite ? "Switch to standard map rendering" : "Use lower-resolution rendering with terrain and hillshade off"}
+              title={lite ? tr("Switch to standard map rendering") : tr("Use lower-resolution rendering with terrain and hillshade off")}
               className={`${b} aria-pressed:border-primary aria-pressed:bg-primary-soft aria-pressed:font-semibold aria-pressed:text-primary-dark`}>
-        <Mountain size={13} aria-hidden /> {lite ? "Lite mode on" : "Lite mode off"}
+        <Mountain size={13} aria-hidden /> {lite ? tr("Lite mode on") : tr("Lite mode off")}
       </button>
     </div>
   );
@@ -199,14 +200,14 @@ export default function Explorer() {
   const isMapView = view === "3d" || view === "2d";
   const mapKind: "3d" | "2d" | "svg" = webgl === false ? "svg" : view === "2d" ? "2d" : "3d";
   const aRegion = analysisRegion(selection);
-  const aName = aRegion === "bd" ? "Bangladesh" : names[aRegion] ?? aRegion;
+  const aName = aRegion === "bd" ? tr("Bangladesh") : names[aRegion] ?? aRegion;
   const divisionName = selection?.divisionId ? names[selection.divisionId] ?? null : null;
   const selectedArea = selection?.kind === "district" && layers.level === "district" ? selection.id : selection?.divisionId;
   const highlight = selection && ["river", "water", "weather_point", "grace_cell"].includes(selection.kind) ? { kind: selection.kind, id: selection.id } : null;
   const colors = useMemo(() => Object.fromEntries(Object.entries(values ?? {}).map(([id, v]) => [id, riskColor(v.riskLevel)])), [values]);
-  const modeText = webgl === null ? "Checking WebGL…" : webgl === false
+  const modeText = webgl === null ? tr("Checking WebGL…") : webgl === false
     ? "2D map — WebGL is not available in this browser, so the 3D map cannot run"
-    : view === "2d" ? `2D map (MapLibre, flat)${small ? " — chosen for this small screen" : ""}` : "3D map (MapLibre, WebGL)";
+    : view === "2d" ? `${tr("2D map (MapLibre, flat)")}${small ? tr(" — chosen for this small screen") : ""}` : tr("3D map (MapLibre, WebGL)");
   const panel = (cls: string, id: string) => selection && panelOpen && (
     <RegionPanel sel={selection} values={values} cellsPeriod={cellsPeriod} headingId={id} className={cls}
                  onClose={() => setPanelOpen(false)} onIntel={() => setView("intel")}
@@ -216,7 +217,7 @@ export default function Explorer() {
   return (
     <div className="space-y-4">
       <ViewTabs view={view} setView={setView} />
-      <Async state={state} rows={3} label="Loading map layers">
+      <Async state={state} rows={3} label={tr("Loading map layers")}>
         {(d) => (
           <div className="grid w-full min-w-0 gap-4">
             <div id="explorer-panel" role="tabpanel" aria-labelledby={`explorer-tab-${view}`} className="min-w-0 space-y-3">
@@ -242,11 +243,11 @@ export default function Explorer() {
                   {webgl && <MapButtons threeD={view === "3d"} />}
                   {webgl && view === "3d" && layers.terrain && !lite && (
                     <div className="absolute bottom-14 right-3 z-10 rounded-md bg-white/90 px-2 py-1 text-[11.5px] font-medium text-primary shadow-sm sm:bottom-9">
-                      Terrain vertical exaggeration ×{exaggeration} (Bangladesh is mostly flat)
+                      {tr("Terrain vertical exaggeration ×{x} (Bangladesh is mostly flat)", { x: exaggeration })}
                     </div>
                   )}
                   {webgl && view === "3d" && layers.terrain && lite && (
-                    <div className="absolute bottom-14 right-3 z-10 rounded-md bg-white/90 px-2 py-1 text-[11.5px] text-muted shadow-sm sm:bottom-9">Lite mode: terrain off</div>
+                    <div className="absolute bottom-14 right-3 z-10 rounded-md bg-white/90 px-2 py-1 text-[11.5px] text-muted shadow-sm sm:bottom-9">{tr("Lite mode: terrain off")}</div>
                   )}
                   {desktop && panel(`absolute top-3 ${webgl === false ? "right-3" : "left-3"} z-20 flex max-h-[calc(100%-76px)] w-[min(320px,calc(100%-24px))] rounded-xl`, "region-panel-desktop")}
                 </div>
@@ -256,11 +257,9 @@ export default function Explorer() {
               {view === "analysis" && <AnalysisView selectedDivision={selection?.divisionId ?? null} />}
               {view === "intel" && <IntelView region={aRegion} regionName={aName} sel={selection} divisionName={divisionName} />}
               {!isMapView && selection && (
-                <p className="flex flex-wrap items-center gap-2 text-[12.5px] text-muted">
-                  Selected: <b className="text-ink">{selection.name}</b>{aRegion !== "bd" ? ` · analysis for ${aName}` : " · analysis for Bangladesh (this feature has no division data)"}
+                <p className="flex flex-wrap items-center gap-2 text-[12.5px] text-muted">{tr("Selected:")} <b className="text-ink">{selection.name}</b>{aRegion !== "bd" ? ` · analysis for ${aName}` : " · analysis for Bangladesh (this feature has no division data)"}
                   <button type="button" onClick={() => choose(null)} className="inline-flex items-center gap-1 rounded-md border border-border px-1.5 py-0.5 hover:bg-light">
-                    <X size={12} aria-hidden /> Clear selection
-                  </button>
+                    <X size={12} aria-hidden /> {tr("Clear selection")}</button>
                 </p>
               )}
             </div>

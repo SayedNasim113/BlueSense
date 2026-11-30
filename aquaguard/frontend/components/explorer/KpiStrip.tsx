@@ -15,6 +15,7 @@ import { useApi } from "@/lib/api/useApi";
 import { num, signed } from "@/lib/explorer/analysis";
 import { fmtMeasure } from "@/lib/format";
 import type { Measure } from "@/lib/types/contract";
+import { tr } from "@/lib/i18n";
 
 function Tile({ icon, label, sub, children, testId }: { icon: ReactNode; label: string; sub: string; children: ReactNode; testId: string }) {
   return (
@@ -45,48 +46,48 @@ export function KpiStrip() {
   const sdg = dash.data?.data.kpis.find((k) => k.key === "utilization");
   const loading = <Skeleton className="h-8 w-full" />;
   return (
-    <div className="grid grid-cols-1 gap-3 sm:grid-cols-2 xl:grid-cols-5" role="group" aria-label="National indicators">
-      <Tile icon={<Thermometer size={16} aria-hidden />} label="Weather now (national)" sub="Area-weighted mean of 8 representative points" testId="kpi-weather">
-        {intel.error ? <p className="text-muted">Unavailable</p> : !d ? loading : (
+    <div className="grid grid-cols-1 gap-3 sm:grid-cols-2 xl:grid-cols-5" role="group" aria-label={tr("National indicators")}>
+      <Tile icon={<Thermometer size={16} aria-hidden />} label={tr("Weather now (national)")} sub={tr("Area-weighted mean of 8 representative points")} testId="kpi-weather">
+        {intel.error ? <p className="text-muted">{tr("Unavailable")}</p> : !d ? loading : (
           <>
             <div className="text-[18px] font-semibold tabular-nums text-ink">{fmtMeasure(temp)}</div>
-            <div className="text-muted">Rain now {fmtMeasure(rain)}</div>
+            <div className="text-muted">{tr("Rain now")} {fmtMeasure(rain)}</div>
             {badge(temp)}
           </>
         )}
       </Tile>
-      <Tile icon={<CloudRain size={16} aria-hidden />} label="Rainfall, last 12 months" sub="vs 1991–2020 normal (national)" testId="kpi-rain">
-        {intel.error ? <p className="text-muted">Unavailable</p> : !d ? loading : d.last12 ? (
+      <Tile icon={<CloudRain size={16} aria-hidden />} label={tr("Rainfall, last 12 months")} sub={tr("vs 1991–2020 normal (national)")} testId="kpi-rain">
+        {intel.error ? <p className="text-muted">{tr("Unavailable")}</p> : !d ? loading : d.last12 ? (
           <>
             <div className="text-[18px] font-semibold tabular-nums text-ink">{signed(d.last12.rainDeparturePct, 0, "%")}</div>
             <div className="text-muted">{num(d.last12.rain)} mm · {d.last12.start} – {d.last12.end}</div>
-            <div className="text-[11px] text-muted">ERA5 reanalysis</div>
+            <div className="text-[11px] text-muted">{tr("ERA5 reanalysis")}</div>
           </>
-        ) : <p className="text-muted">Not available</p>}
+        ) : <p className="text-muted">{tr("Not available")}</p>}
       </Tile>
-      <Tile icon={<Layers3 size={16} aria-hidden />} label="GRACE TWS anomaly" sub="Latest month, national (vs 2004–2009)" testId="kpi-grace">
-        {intel.error ? <p className="text-muted">Unavailable</p> : !d ? loading : graceM ? (
+      <Tile icon={<Layers3 size={16} aria-hidden />} label={tr("GRACE TWS anomaly")} sub={tr("Latest month, national (vs 2004–2009)")} testId="kpi-grace">
+        {intel.error ? <p className="text-muted">{tr("Unavailable")}</p> : !d ? loading : graceM ? (
           <>
             <div className="text-[18px] font-semibold tabular-nums text-ink">{fmtMeasure(graceM, { signed: true })}</div>
-            <div className="text-muted">{graceM.observedAt}{graceTr ? ` · trend ${fmtMeasure(graceTr, { signed: true })}` : ""}</div>
+            <div className="text-muted">{graceM.observedAt}{graceTr ? ` · ${tr("trend")} ${fmtMeasure(graceTr, { signed: true })}` : ""}</div>
             {badge(graceM)}
           </>
-        ) : <p className="text-muted">No GRACE data stored</p>}
+        ) : <p className="text-muted">{tr("No GRACE data stored")}</p>}
       </Tile>
-      <Tile icon={<Droplets size={16} aria-hidden />} label="Water stress (SDG 6.4.2)" sub="FAO AQUASTAT, national statistic" testId="kpi-sdg">
-        {dash.error ? <p className="text-muted">Unavailable</p> : !dash.data ? loading : sdg ? (
+      <Tile icon={<Droplets size={16} aria-hidden />} label={tr("Water stress (SDG 6.4.2)")} sub={tr("FAO AQUASTAT, national statistic")} testId="kpi-sdg">
+        {dash.error ? <p className="text-muted">{tr("Unavailable")}</p> : !dash.data ? loading : sdg ? (
           <>
             <div className="text-[18px] font-semibold tabular-nums text-ink">{fmtMeasure(sdg.value)}</div>
-            <div className="text-muted">Reference year {sdg.value.referenceYear ?? "—"} · withdrawal ÷ renewable resources</div>
+            <div className="text-muted">{tr("Reference year {y} · withdrawal ÷ renewable resources", { y: sdg.value.referenceYear ?? "—" })}</div>
             {badge(sdg.value)}
           </>
-        ) : <p className="text-muted">Not available</p>}
+        ) : <p className="text-muted">{tr("Not available")}</p>}
       </Tile>
-      <Tile icon={<AlertTriangle size={16} aria-hidden />} label="Scarcity risk (estimated)" sub="National engine run + ML dryness" testId="kpi-risk">
-        {intel.error ? <p className="text-muted">Unavailable</p> : !d ? loading : (
+      <Tile icon={<AlertTriangle size={16} aria-hidden />} label={tr("Scarcity risk (estimated)")} sub={tr("National engine run + ML dryness")} testId="kpi-risk">
+        {intel.error ? <p className="text-muted">{tr("Unavailable")}</p> : !d ? loading : (
           <>
-            <RiskPill label={d.risk.label} level={d.risk.level} />
-            <div className="mt-0.5 text-[11.5px] text-muted">An estimate, separate from SDG 6.4.2 (a measured withdrawal ratio).</div>
+            <RiskPill label={tr(d.risk.label)} level={d.risk.level} />
+            <div className="mt-0.5 text-[11.5px] text-muted">{tr("An estimate, separate from SDG 6.4.2 (a measured withdrawal ratio).")}</div>
           </>
         )}
       </Tile>

@@ -5,6 +5,7 @@
 import type { FlowResponse, FlowState } from "@/lib/types/contract";
 import { fmtVolume } from "@/lib/format";
 import { type AnyPipeId, DEST_PIPE, isDestId, isPipeId, type NodeId, nodeById, NODES, PIPE_DEFS, pipeById } from "./network";
+import { tr } from "@/lib/i18n";
 
 type M = { value?: number | null; unit?: string } | null | undefined;
 
@@ -51,10 +52,10 @@ export interface Info {
 }
 
 export function pumpStatus(s: FlowState) {
-  if (!s.pumpOn) return { label: "Off", tone: "bad" as const };
-  if (s.limitingFactor === "valve_closed") return { label: "Running against a closed valve", tone: "warn" as const };
-  if (s.limitingFactor) return { label: "Running (limited)", tone: "warn" as const };
-  return { label: "Running", tone: "good" as const };
+  if (!s.pumpOn) return { label: tr("Off"), tone: "bad" as const };
+  if (s.limitingFactor === "valve_closed") return { label: tr("Running against a closed valve"), tone: "warn" as const };
+  if (s.limitingFactor) return { label: tr("Running (limited)"), tone: "warn" as const };
+  return { label: tr("Running"), tone: "good" as const };
 }
 
 export function nodeInfo(id: NodeId, s: FlowState, r: FlowResponse | null): Info {
@@ -62,48 +63,48 @@ export function nodeInfo(id: NodeId, s: FlowState, r: FlowResponse | null): Info
   const inflow = perDay(s.inflowDaily);
   if (id === "reservoir") {
     return { title: n.label, category: n.category, modelled: false, rows: [
-      { label: "Outflow to treatment / pump", value: inflow },
-      { label: "Capacity (illustrative)", value: r?.reservoirCapacity ? fmtVolume(num(r.reservoirCapacity), "m³") : "—" },
-      { label: "Inflow to the reservoir", value: "Not modelled (steady state: refilled at the rate drawn)" },
-      { label: "Storage level", value: "Not modelled (level shown is illustrative)" },
+      { label: tr("Outflow to treatment / pump"), value: inflow },
+      { label: tr("Capacity (illustrative)"), value: r?.reservoirCapacity ? fmtVolume(num(r.reservoirCapacity), "m³") : "—" },
+      { label: tr("Inflow to the reservoir"), value: tr("Not modelled (steady state: refilled at the rate drawn)") },
+      { label: tr("Storage level"), value: tr("Not modelled (level shown is illustrative)") },
     ] };
   }
   if (id === "treatment") {
     return { title: n.label, category: n.category, modelled: false, rows: [
-      { label: "Throughput", value: inflow },
-      { label: "Treatment losses", value: "Not modelled" },
+      { label: tr("Throughput"), value: inflow },
+      { label: tr("Treatment losses"), value: tr("Not modelled") },
     ] };
   }
   if (id === "pump") {
     return { title: n.label, category: n.category, modelled: true, status: pumpStatus(s), rows: [
-      { label: "Flow delivered", value: `${fmt(num(s.pumpFlow), 3)} m³/s (${inflow})` },
-      { label: "Flow requested", value: `${fmt(num(s.requestedPumpFlow), 3)} m³/s` },
-      { label: "Capacity", value: `${fmt(num(s.pumpCapacity), 2)} m³/s` },
-      { label: "Utilization", value: `${fmt(num(s.pumpUtilization), 1)} %` },
-      { label: "Outlet pressure (set-point)", value: s.pumpOn ? `${fmt(num(s.setpoint), 1)} m head` : "0 m (off)" },
-      ...(s.limitingFactor ? [{ label: "Limit", value: LIMIT_TEXT[s.limitingFactor] }] : []),
-      { label: "Pump speed", value: "Not modelled" },
+      { label: tr("Flow delivered"), value: `${fmt(num(s.pumpFlow), 3)} m³/s (${inflow})` },
+      { label: tr("Flow requested"), value: `${fmt(num(s.requestedPumpFlow), 3)} m³/s` },
+      { label: tr("Capacity"), value: `${fmt(num(s.pumpCapacity), 2)} m³/s` },
+      { label: tr("Utilization"), value: `${fmt(num(s.pumpUtilization), 1)} %` },
+      { label: tr("Outlet pressure (set-point)"), value: s.pumpOn ? tr("{v} m head", { v: fmt(num(s.setpoint), 1) }) : tr("0 m (off)") },
+      ...(s.limitingFactor ? [{ label: tr("Limit"), value: tr(LIMIT_TEXT[s.limitingFactor]) }] : []),
+      { label: tr("Pump speed"), value: tr("Not modelled") },
     ] };
   }
   if (id === "junction") {
     const trunk = s.pipes.find((p) => p.id === "trunk");
     const q = trunk ? (num(trunk.flowDaily) ?? 0) : 0;
     return { title: n.label, category: n.category, modelled: true, rows: [
-      { label: "Pressure", value: `${fmt(num(trunk?.pressureEnd), 1)} m head` },
-      { label: "Mean trunk flow", value: fmtVolume(q, "m³/day") },
-      { label: "Branches", value: "Residential, agricultural, industrial, commercial & public" },
+      { label: tr("Pressure"), value: tr("{v} m head", { v: fmt(num(trunk?.pressureEnd), 1) }) },
+      { label: tr("Mean trunk flow"), value: fmtVolume(q, "m³/day") },
+      { label: tr("Branches"), value: tr("Residential, agricultural, industrial, commercial & public") },
     ] };
   }
   if (isDestId(id)) {
     const d = s.destinations.find((x) => x.id === id);
-    if (!d) return { title: n.label, category: n.category, modelled: true, rows: [{ label: "Values", value: "Unavailable" }] };
+    if (!d) return { title: n.label, category: n.category, modelled: true, rows: [{ label: tr("Values"), value: tr("Unavailable") }] };
     return { title: n.label, category: n.category, modelled: true, status: DEST_STATUS[d.status], rows: [
-      { label: "Delivered", value: perDay(d.deliveredDaily) },
-      { label: "Demand (hypothetical)", value: perDay(d.demandDaily) },
-      { label: "Supply", value: num(d.supply) === null ? "—" : `${fmt(num(d.supply), 1)} % of demand` },
-      { label: "Allocated share", value: `${fmt(num(d.share), 1)} % (${perDay(d.allocatedDaily)})` },
-      { label: "Pressure", value: `${fmt(num(d.pressure), 1)} m (minimum ${fmt(num(d.minServicePressure), 0)} m)` },
-      { label: "Feeding pipe", value: pipeById(DEST_PIPE[id])!.label },
+      { label: tr("Delivered"), value: perDay(d.deliveredDaily) },
+      { label: tr("Demand (hypothetical)"), value: perDay(d.demandDaily) },
+      { label: tr("Supply"), value: num(d.supply) === null ? "—" : `${fmt(num(d.supply), 1)} % of demand` },
+      { label: tr("Allocated share"), value: `${fmt(num(d.share), 1)} % (${perDay(d.allocatedDaily)})` },
+      { label: tr("Pressure"), value: `${fmt(num(d.pressure), 1)} m (minimum ${fmt(num(d.minServicePressure), 0)} m)` },
+      { label: tr("Feeding pipe"), value: pipeById(DEST_PIPE[id])!.label },
     ] };
   }
   return { title: n.label, category: n.category, modelled: n.modelled, rows: [] };
@@ -114,26 +115,26 @@ export function pipeInfo(id: AnyPipeId, s: FlowState): Info {
   const from = nodeById(def.from)!.label;
   const to = nodeById(def.to)!.label;
   if (!isPipeId(id)) {
-    return { title: def.label, category: "Intake pipeline (illustrative)", modelled: false, rows: [
-      { label: "Pipeline ID", value: id }, { label: "From → to", value: `${from} → ${to}` },
-      { label: "Flow", value: perDay(s.inflowDaily) }, { label: "Pressure / leakage", value: "Not modelled" },
+    return { title: def.label, category: tr("Intake pipeline (illustrative)"), modelled: false, rows: [
+      { label: tr("Pipeline ID"), value: id }, { label: tr("From → to"), value: `${from} → ${to}` },
+      { label: tr("Flow"), value: perDay(s.inflowDaily) }, { label: tr("Pressure / leakage"), value: tr("Not modelled") },
     ] };
   }
   const p = s.pipes.find((x) => x.id === id);
-  if (!p) return { title: def.label, category: def.kind, modelled: true, rows: [{ label: "Values", value: "Unavailable" }] };
+  if (!p) return { title: def.label, category: def.kind, modelled: true, rows: [{ label: tr("Values"), value: tr("Unavailable") }] };
   const tone = p.status === "closed" ? "off" : p.status === "leaking" ? "bad" : (num(p.flow) ?? 0) > 0 ? "good" : "off";
   return {
-    title: def.label, category: def.kind === "main" ? "Main pipeline" : "Branch pipeline", modelled: true,
-    status: { label: p.status === "closed" ? "Valve closed" : p.status === "leaking" ? `Leaking (burst severity ${p.burstSeverity})`
-      : (num(p.flow) ?? 0) > 0 ? "Open, flowing" : "Open, no flow", tone },
+    title: def.label, category: def.kind === "main" ? tr("Main pipeline") : tr("Branch pipeline"), modelled: true,
+    status: { label: p.status === "closed" ? tr("Valve closed") : p.status === "leaking" ? `Leaking (burst severity ${p.burstSeverity})`
+      : (num(p.flow) ?? 0) > 0 ? tr("Open, flowing") : tr("Open, no flow"), tone },
     rows: [
-      { label: "Pipeline ID", value: id },
-      { label: "From → to", value: `${from} → ${to}` },
-      { label: "Length · diameter", value: `${fmt(p.lengthM)} m · ${fmt(p.diameterM * 1000)} mm` },
-      { label: "Mean flow", value: `${perDay(p.flowDaily)} (${fmt(num(p.velocity), 2)} m/s)` },
-      { label: "Pressure start → end", value: `${fmt(num(p.pressureStart), 1)} → ${fmt(num(p.pressureEnd), 1)} m` },
-      { label: "Head loss", value: `${fmt(num(p.headLoss), 2)} m` },
-      { label: "Estimated leakage", value: perDay(p.leakDaily) },
+      { label: tr("Pipeline ID"), value: id },
+      { label: tr("From → to"), value: `${from} → ${to}` },
+      { label: tr("Length · diameter"), value: `${fmt(p.lengthM)} m · ${fmt(p.diameterM * 1000)} mm` },
+      { label: tr("Mean flow"), value: `${perDay(p.flowDaily)} (${fmt(num(p.velocity), 2)} m/s)` },
+      { label: tr("Pressure start → end"), value: `${fmt(num(p.pressureStart), 1)} → ${fmt(num(p.pressureEnd), 1)} m` },
+      { label: tr("Head loss"), value: `${fmt(num(p.headLoss), 2)} m` },
+      { label: tr("Estimated leakage"), value: perDay(p.leakDaily) },
     ],
   };
 }
@@ -142,12 +143,12 @@ export function pipeInfo(id: AnyPipeId, s: FlowState): Info {
 export function nodeSummary(id: NodeId, s: FlowState): string {
   if (isDestId(id)) {
     const d = s.destinations.find((x) => x.id === id);
-    return d ? `${perDay(d.deliveredDaily)} · ${DEST_STATUS[d.status].label}` : "—";
+    return d ? `${perDay(d.deliveredDaily)} · ${tr(DEST_STATUS[d.status].label)}` : "—";
   }
   if (id === "pump") return `${fmt(num(s.pumpFlow), 2)} m³/s · ${pumpStatus(s).label}`;
-  if (id === "junction") return `${fmt(num(s.pipes.find((p) => p.id === "trunk")?.pressureEnd), 1)} m head`;
+  if (id === "junction") return tr("{v} m head", { v: fmt(num(s.pipes.find((p) => p.id === "trunk")?.pressureEnd), 1) });
   if (id === "reservoir") return `${perDay(s.inflowDaily)} out`;
-  return "Illustrative";
+  return tr("Illustrative");
 }
 
 /** Pipe flow (m³/s) used to animate: intake pipes carry the pump flow. */
@@ -190,7 +191,7 @@ export function accounting(s: FlowState): Accounting {
 export function balanceStatus(s: FlowState): { key: string; label: string; tone: Tone } {
   const key = accounting(s).valid ? s.balanceStatus : "invalid";
   const b = BALANCE_STATUS[key] ?? BALANCE_STATUS.invalid;
-  return { key, ...b };
+  return { key, ...b, label: tr(b.label) };
 }
 
 export interface TableRow {
@@ -211,35 +212,35 @@ export function tableRows(s: FlowState): TableRow[] {
   const rows: TableRow[] = [];
   const inflow = num(s.inflowDaily);
   const trunk = s.pipes.find((p) => p.id === "trunk");
-  const illustrative = { label: "Illustrative", tone: "off" as const };
+  const illustrative = { label: tr("Illustrative"), tone: "off" as const };
   for (const n of NODES) {
     if (isDestId(n.id)) {
       const d = s.destinations.find((x) => x.id === n.id);
-      rows.push({ kind: "node", id: n.id, name: n.label, type: "Consumer zone", group: "zone",
+      rows.push({ kind: "node", id: n.id, name: n.label, type: tr("Consumer zone"), group: "zone",
         flowDaily: num(d?.deliveredDaily), pressure: num(d?.pressure), leakDaily: null,
         status: d ? DEST_STATUS[d.status] ?? illustrative : illustrative, modelled: true });
     } else if (n.id === "pump") {
-      rows.push({ kind: "node", id: n.id, name: n.label, type: "Pump station", group: "facility", flowDaily: inflow,
+      rows.push({ kind: "node", id: n.id, name: n.label, type: tr("Pump station"), group: "facility", flowDaily: inflow,
         pressure: s.pumpOn ? num(s.setpoint) : 0, leakDaily: null, status: pumpStatus(s), modelled: true });
     } else if (n.id === "junction") {
-      rows.push({ kind: "node", id: n.id, name: n.label, type: "Junction", group: "facility",
+      rows.push({ kind: "node", id: n.id, name: n.label, type: tr("Junction"), group: "facility",
         flowDaily: num(trunk?.flowDaily), pressure: num(trunk?.pressureEnd), leakDaily: null,
-        status: { label: "Operating", tone: "good" }, modelled: true });
+        status: { label: tr("Operating"), tone: "good" }, modelled: true });
     } else {
-      rows.push({ kind: "node", id: n.id, name: n.label, type: n.id === "reservoir" ? "Reservoir" : "Treatment plant",
+      rows.push({ kind: "node", id: n.id, name: n.label, type: n.id === "reservoir" ? tr("Reservoir") : tr("Treatment plant"),
         group: "facility", flowDaily: inflow, pressure: null, leakDaily: null, status: illustrative, modelled: false });
     }
   }
   for (const def of PIPE_DEFS) {
     if (!isPipeId(def.id)) {
-      rows.push({ kind: "pipe", id: def.id, name: def.label, type: "Intake pipeline", group: "pipeline", flowDaily: inflow,
+      rows.push({ kind: "pipe", id: def.id, name: def.label, type: tr("Intake pipeline"), group: "pipeline", flowDaily: inflow,
         pressure: null, leakDaily: null, status: illustrative, modelled: false });
       continue;
     }
     const info = pipeInfo(def.id, s);
     const p = s.pipes.find((x) => x.id === def.id);
     const f = pipeFlow(def.id, s);
-    rows.push({ kind: "pipe", id: def.id, name: def.label, type: def.kind === "main" ? "Main pipeline" : "Branch pipeline",
+    rows.push({ kind: "pipe", id: def.id, name: def.label, type: def.kind === "main" ? tr("Main pipeline") : tr("Branch pipeline"),
       group: "pipeline", flowDaily: num(p?.flowDaily), pressure: p ? f.pressure : null, leakDaily: num(p?.leakDaily),
       status: info.status ?? illustrative, modelled: true });
   }

@@ -4,6 +4,7 @@ import { fmtNumber } from "@/lib/format";
 import { monthLabel } from "@/lib/format/time";
 import { rhythmValue, waveformPaths, type RhythmMode, type RhythmPoint } from "@/lib/weather/rhythm";
 import styles from "./water-rhythm.module.css";
+import { tr } from "@/lib/i18n";
 
 export function RhythmWaveform({ points, mode, index, unit, title, onSelect, onStep }: {
   points: RhythmPoint[]; mode: RhythmMode; index: number; unit: string; title: string;
@@ -37,11 +38,11 @@ export function RhythmWaveform({ points, mode, index, unit, title, onSelect, onS
       Math.round(((clientX - box.left) / box.width * width - left) / (right - left) * (points.length - 1))));
   };
   return (
-    <div ref={root} className={styles.waveform} role="group" aria-label={`${title} waveform. Use left and right arrows to select observations.`}
+    <div ref={root} className={styles.waveform} role="group" aria-label={tr("{title} waveform. Use left and right arrows to select observations.", { title })}
       tabIndex={0} onKeyDown={(e) => {
         if (e.key === "ArrowLeft" || e.key === "ArrowRight") { e.preventDefault(); onStep(e.key === "ArrowLeft" ? -1 : 1); }
       }}>
-      <svg viewBox={`0 0 ${width} 280`} role="img" aria-label={`${title}, ${unit}. Gaps indicate missing observations.`}
+      <svg viewBox={`0 0 ${width} 280`} role="img" aria-label={tr("{title}, {unit}. Gaps indicate missing observations.", { title, unit })}
         onPointerMove={(e) => setHover(nearest(e.clientX))} onPointerLeave={() => setHover(null)}
         onPointerDown={(e) => onSelect(nearest(e.clientX))}>
         <defs>
@@ -69,7 +70,7 @@ export function RhythmWaveform({ points, mode, index, unit, title, onSelect, onS
           <path d={paths} fill="none" stroke="#54dcff" strokeWidth="2.5" strokeLinejoin="round" clipPath={`url(#${id}-positive)`} />
           <path d={paths} fill="none" stroke="#d6a2ff" strokeWidth="2.5" strokeLinejoin="round" clipPath={`url(#${id}-negative)`} />
           {values.map((v, i) => v === null ? (
-            <g key={points[i].month} aria-label={`${monthLabel(points[i].month)}: no observation`}>
+            <g key={points[i].month} aria-label={tr("{month}: no observation", { month: monthLabel(points[i].month) })}>
               <line x1={x(i) - 2} x2={x(i) + 2} y1={zero - 2} y2={zero + 2} stroke="#8da0b6" />
               <line x1={x(i) - 2} x2={x(i) + 2} y1={zero + 2} y2={zero - 2} stroke="#8da0b6" />
             </g>
@@ -90,8 +91,8 @@ export function RhythmWaveform({ points, mode, index, unit, title, onSelect, onS
       {hovered && <div role="tooltip" className={styles.tooltip}
         style={{ left: `clamp(8px, ${hover === null ? 0 : x(hover) / width * 100}%, calc(100% - 232px))` }}>
         <strong>{monthLabel(hovered.month)}</strong><span>{title}</span>
-        <b>{hoveredValue === null ? "No supported observation" : `${fmtNumber(hoveredValue, 2)} ${unit}`}</b>
-        <span>Click to inspect values, source and status</span>
+        <b>{hoveredValue === null ? tr("No supported observation") : `${fmtNumber(hoveredValue, 2)} ${unit}`}</b>
+        <span>{tr("Click to inspect values, source and status")}</span>
       </div>}
     </div>
   );

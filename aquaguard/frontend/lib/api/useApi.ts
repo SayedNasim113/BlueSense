@@ -2,6 +2,7 @@
 /** Minimal data hook: keyed in-memory cache, loading/error states, retry, stale-response protection.
  * A manual refresh (store.bumpData) clears the cache and refetches every mounted view. */
 import { useCallback, useEffect, useRef, useState } from "react";
+import { getLocale } from "../i18n";
 import { useAppStore } from "../store";
 
 const cache = new Map<string, { at: number; data: unknown }>();
@@ -19,6 +20,8 @@ export interface ApiState<T> {
 }
 
 export function useApi<T>(key: string | null, fetcher: () => Promise<T>): ApiState<T> {
+  // API texts depend on the interface language, so each language has its own cache entry
+  key = key === null ? null : `${getLocale()}|${key}`;
   const hit = key ? cache.get(key) : undefined;
   const fresh = hit && Date.now() - hit.at < TTL_MS ? (hit.data as T) : undefined;
   const [result, setResult] = useState<{

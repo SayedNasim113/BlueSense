@@ -4,7 +4,10 @@ GET  /copilot/status  configuration state (never a key), provider, model, data-u
 POST /copilot/stream  streamed answer (server-sent events: tool, delta, done | error)
 POST /copilot/chat    the same answer as one JSON response (kept for existing clients)
 
-Without a key both POST endpoints return 503 `not_configured`: no canned or rule-based answers (decision 3).
+Without a key both POST endpoints return 503 `not_configured`: no canned or rule-based answers (decision 3), with
+one approved exception: pure small talk (greetings, "how are you", thanks, goodbye, "what can you do" in English,
+Bengali or Banglish) gets a fixed friendly reply from services/smalltalk.py without a model call, also when no key is
+configured. Those replies contain no data. Any message with a real question still goes to the language model.
 Limits per client (real IP address, and the browser client id when given), per site and day (model calls), and on
 concurrent questions protect the provider's free quota. Provider errors (quota used up, unavailable, timeout) are
 returned as errors; there is no switch to another provider.
@@ -30,7 +33,7 @@ from ..schemas.modules import (
     CopilotToolCall,
     CopilotToolInfo,
 )
-from ..services import copilot
+from ..services import copilot, smalltalk
 from ..services.copilot_limits import LIMITS, RESET_NOTE, LimitError
 from ..settings import get_settings
 from .deps import region_or_404
@@ -76,7 +79,8 @@ def _events(req: CopilotRequest, client_key: str, slot: int) -> Iterator[dict]:
         conn = connection.connect(get_settings().db_path, read_only=True)
         yield from copilot.stream_answer(req.message, [t.model_dump() for t in req.history], conn, client_key,
                                          req.region, take_model_call=lambda: LIMITS.take_model_call(site_calls),
-                                         map_context=req.context.model_dump() if req.context else None)
+                                         map_context=req.context.model_dump() if req.context else None,
+                                         lang=req.lang)
     except copilot.NotConfigured as e:
         yield {"type": "error", "code": "not_configured", "detail": str(e)}
     finally:
@@ -143,8 +147,23 @@ async def _sse(events: Iterator[dict], heartbeat_s: float = 15.0) -> AsyncIterat
             group.cancel_scope.cancel()
 
 
+def _smalltalk(req: CopilotRequest) -> list[dict] | None:
+    """Events for a pure social message (no model call, no data), or None when the AI must answer."""
+    hit = smalltalk.reply(req.message, req.lang)
+    if hit is None:
+        return None
+    kind, lang, text = hit
+    return [{"type": "delta", "text": text},
+            {"type": "done", "model": "", "provider": "smalltalk", "stopReason": "end", "tools": [],
+             "unverifiedNumbers": [], "smalltalk": kind, "lang": lang}]
+
+
 @router.post("/copilot/stream", responses={200: {"content": {"text/event-stream": {}}}})
 def stream(req: CopilotRequest, request: Request) -> StreamingResponse:
+    canned = _smalltalk(req)
+    if canned is not None:
+        return StreamingResponse(_sse(ev for ev in canned), media_type="text/event-stream",
+                                 headers={"Cache-Control": "no-store", "X-Accel-Buffering": "no"})
     client_key, slot = _prepare(req, request)
     return StreamingResponse(_sse(_events(req, client_key, slot)), media_type="text/event-stream",
                              headers={"Cache-Control": "no-store", "X-Accel-Buffering": "no"})
@@ -152,6 +171,9 @@ def stream(req: CopilotRequest, request: Request) -> StreamingResponse:
 
 @router.post("/copilot/chat", response_model=CopilotResponse)
 def chat(req: CopilotRequest, request: Request) -> CopilotResponse:
+    canned = _smalltalk(req)
+    if canned is not None:
+        return CopilotResponse(answer=canned[0]["text"], mode="smalltalk", references=[], intent=canned[1]["smalltalk"])
     client_key, slot = _prepare(req, request)
     parts: list[str] = []
     done: dict | None = None

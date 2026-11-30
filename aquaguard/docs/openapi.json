@@ -3524,6 +3524,21 @@
        }
       ],
       "title": "Clientid"
+     },
+     "lang": {
+      "anyOf": [
+       {
+        "type": "string",
+        "enum": [
+         "en",
+         "bn"
+        ]
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Lang"
      }
     },
     "additionalProperties": false,
@@ -3543,7 +3558,8 @@
       "type": "string",
       "enum": [
        "llm",
-       "fallback"
+       "fallback",
+       "smalltalk"
       ],
       "title": "Mode"
      },

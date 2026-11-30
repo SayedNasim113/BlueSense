@@ -5,6 +5,7 @@ import { useVolumeUnit } from "@/lib/store/hooks";
 import type { Measure } from "@/lib/types/contract";
 import { DataStatusBadge, fromMeasure } from "./DataStatus";
 import { MeasureBadge } from "./Provenance";
+import { tr } from "@/lib/i18n";
 
 /** Inline value with its provenance badge. */
 export function MeasureText({ m, digits, signed, badge = true }: { m: Measure | null | undefined; digits?: number; signed?: boolean; badge?: boolean }) {
@@ -17,7 +18,7 @@ export function MeasureText({ m, digits, signed, badge = true }: { m: Measure | 
   );
 }
 
-export function KpiCard({ label, m, hint, digits, children, accent, icon, intervalLabel = "Interval", onOpen, badge = true }: {
+export function KpiCard({ label, m, hint, digits, children, accent, icon, intervalLabel = tr("Interval"), onOpen, badge = true }: {
   label: string;
   m?: Measure | null;
   hint?: ReactNode;
@@ -36,7 +37,7 @@ export function KpiCard({ label, m, hint, digits, children, accent, icon, interv
   return (
     <div className={`card relative flex min-h-[132px] flex-col gap-1.5 p-4 ${onOpen ? "transition hover:shadow-lg" : ""}`}>
       {onOpen && (
-        <button type="button" onClick={onOpen} aria-label={`${label}: show details`}
+        <button type="button" onClick={onOpen} aria-label={tr("{label}: show details", { label })}
                 className="absolute inset-0 rounded-[var(--radius-card)]" />
       )}
       <div className="flex items-start justify-between gap-2">

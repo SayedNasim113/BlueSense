@@ -1,11 +1,12 @@
 import { AlertTriangle, DatabaseZap, RefreshCw } from "lucide-react";
 import type { ReactNode } from "react";
+import { tr } from "@/lib/i18n";
 
 export function Skeleton({ className = "h-4 w-full" }: { className?: string }) {
   return <div className={`skeleton ${className}`} aria-hidden />;
 }
 
-export function LoadingCard({ rows = 3, label = "Loading" }: { rows?: number; label?: string }) {
+export function LoadingCard({ rows = 3, label = tr("Loading") }: { rows?: number; label?: string }) {
   return (
     <div className="card space-y-3 p-5" role="status" aria-label={label}>
       <Skeleton className="h-4 w-1/3" />
@@ -17,7 +18,7 @@ export function LoadingCard({ rows = 3, label = "Loading" }: { rows?: number; la
   );
 }
 
-export function ErrorCard({ error, onRetry, title = "Could not load data" }: { error: Error; onRetry?: () => void; title?: string }) {
+export function ErrorCard({ error, onRetry, title = tr("Could not load data") }: { error: Error; onRetry?: () => void; title?: string }) {
   return (
     <div className="card flex flex-col items-start gap-2 border-risk/40 p-5" role="alert">
       <div className="flex items-center gap-2 font-semibold text-ink">
@@ -26,8 +27,7 @@ export function ErrorCard({ error, onRetry, title = "Could not load data" }: { e
       <p className="text-[13px] text-muted">{error.message}</p>
       {onRetry && (
         <button onClick={onRetry} className="inline-flex items-center gap-1.5 rounded-lg border border-control bg-white px-3 py-1.5 text-[13px] font-medium transition hover:bg-light">
-          <RefreshCw size={14} aria-hidden /> Retry
-        </button>
+          <RefreshCw size={14} aria-hidden /> {tr("Retry")}</button>
       )}
     </div>
   );

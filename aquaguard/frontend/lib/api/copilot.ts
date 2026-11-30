@@ -3,12 +3,13 @@
  * EventSource cannot POST, so the response body is read and parsed here. The parser is pure for unit tests.
  */
 import type { CopilotRequest, CopilotToolCall } from "../types/contract";
-import { API_BASE, ApiError } from "./client";
+import { API_BASE, ApiError, withLang } from "./client";
+import { tr } from "@/lib/i18n";
 
 export type CopilotEvent =
   | { type: "delta"; text: string }
   | ({ type: "tool" } & CopilotToolCall)
-  | { type: "done"; model: string; stopReason: string; tools: CopilotToolCall[]; unverifiedNumbers: number[] }
+  | { type: "done"; model: string; provider?: string; smalltalk?: string; stopReason: string; tools: CopilotToolCall[]; unverifiedNumbers: number[] }
   | { type: "error"; code: string; detail: string };
 
 /** Split an SSE buffer into complete events and the unfinished remainder. */
@@ -32,7 +33,7 @@ export function parseSSE(buffer: string): { events: CopilotEvent[]; rest: string
 export async function streamCopilot(body: CopilotRequest, onEvent: (e: CopilotEvent) => void, signal?: AbortSignal): Promise<void> {
   let res: Response;
   try {
-    res = await fetch(`${API_BASE}/api/copilot/stream`, {
+    res = await fetch(`${API_BASE}/api${withLang("/copilot/stream")}`, {
       method: "POST",
       headers: { "Content-Type": "application/json", Accept: "text/event-stream" },
       body: JSON.stringify(body),
@@ -40,10 +41,10 @@ export async function streamCopilot(body: CopilotRequest, onEvent: (e: CopilotEv
     });
   } catch (e) {
     if ((e as Error).name === "AbortError") throw e;
-    throw new ApiError(0, "Cannot reach the BlueSense API. Check that the backend is running and reachable.", "network");
+    throw new ApiError(0, tr("Cannot reach the BlueSense API. Check that the backend is running and reachable."), "network");
   }
   if (!res.ok || !res.body) {
-    let detail = `Request failed (${res.status})`;
+    let detail = tr("Request failed ({status})", { status: res.status });
     let code: string | undefined;
     try {
       const j = await res.json();
