@@ -48,7 +48,7 @@ def main(argv: list[str] | None = None) -> int:
     if args.job == "predict":  # M5: inference with the stored models (retraining stays in ml/)
         from ..services import inference
 
-        conn = connection.connect(settings.db_path)
+        conn = connection.connect(settings.db_path, create=False)
         try:
             print(json.dumps(inference.run(conn), indent=1))
         finally:
@@ -58,7 +58,7 @@ def main(argv: list[str] | None = None) -> int:
     if args.job == "alerts":
         from ..services import alert_engine
 
-        conn = connection.connect(settings.db_path)
+        conn = connection.connect(settings.db_path, create=False)
         try:
             print(json.dumps(alert_engine.evaluate(conn), indent=1))
         finally:

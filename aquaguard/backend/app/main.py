@@ -50,16 +50,23 @@ async def lifespan(_: FastAPI):
         handler.setFormatter(logging.Formatter("%(levelname)s:     %(name)s: %(message)s"))
         app_log.addHandler(handler)
         app_log.setLevel(logging.INFO)
-    if settings.bootstrap_on_startup and not settings.db_path.exists():
-        from .db import seed
+    stage = "bootstrap"
+    try:
+        if settings.bootstrap_on_startup:
+            from .db import seed
 
-        seed.bootstrap_if_missing(settings)
-    if settings.migrate_on_startup and settings.db_path.exists():
-        from .db import migrate
+            seed.bootstrap_if_missing(settings)
+        stage = "migration"
+        if settings.migrate_on_startup and settings.db_path.exists():
+            from .db import migrate
 
-        report = migrate.migrate(settings.db_path, backup=True, backup_dir=settings.backup_dir)
-        if report.applied:
-            log.info("applied migrations %s (backup: %s)", report.applied, report.backup_path)
+            report = migrate.migrate(settings.db_path, backup=True, backup_dir=settings.backup_dir)
+            if report.applied:
+                log.info("applied SQLite migrations %s (verified backup: %s)", report.applied, bool(report.backup_path))
+    except Exception as exc:
+        # Startup tracebacks reach the host's logs. Report the stage and error type without paths, SQL or input data.
+        log.error("SQLite %s failed (%s)", stage, type(exc).__name__)
+        raise RuntimeError(f"SQLite {stage} failed. Check the configured database storage and migration history.") from None
     from .sync import scheduler
 
     scheduler.start(settings)

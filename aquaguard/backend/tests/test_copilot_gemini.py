@@ -179,12 +179,13 @@ def test_connection_failures_are_logged_without_secret_details(client, gemini, c
     assert KEY not in caplog.text and KEY not in r.text
 
 
-def test_provider_error_logs_redact_the_key(client, gemini, caplog):
+def test_provider_error_omits_response_body_from_logs_and_redacts_the_key(client, gemini, caplog):
     gemini([(403, {"error": {"status": "PERMISSION_DENIED", "message": f"Rejected key {KEY}"}})])
     with caplog.at_level(logging.WARNING):
         r = client.post("/api/copilot/stream", json={"message": "q"})
     assert events_of(r)[0]["code"] == "llm_auth"
-    assert "[redacted]" in caplog.text and KEY not in caplog.text
+    assert "gemini API error: HTTP 403" in caplog.text and "Rejected key" not in caplog.text
+    assert "[redacted]" in r.text and KEY not in caplog.text + r.text
 
 
 @pytest.mark.parametrize("partial", [False, True])

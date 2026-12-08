@@ -278,7 +278,7 @@ def _parse_forecast(js: dict) -> tuple[pd.DataFrame, float | None]:
 def forecast(lat: float, lon: float, cache_key: str) -> Forecast:
     s = get_settings()
     cache = s.data_dir / "raw" / "openmeteo" / "live" / f"forecast_{cache_key}.json"
-    if cache.exists() and time.time() - cache.stat().st_mtime < s.forecast_ttl_s:
+    if not s.preview_read_only and cache.exists() and time.time() - cache.stat().st_mtime < s.forecast_ttl_s:
         js = json.loads(cache.read_text(encoding="utf-8"))
         df, sm = _parse_forecast(js)
         return Forecast(df, sm, js.get("_retrievedAt"), "cache", False)
@@ -291,14 +291,18 @@ def forecast(lat: float, lon: float, cache_key: str) -> Forecast:
             with urllib.request.urlopen(req, timeout=12) as resp:
                 js = json.loads(resp.read())
             js["_retrievedAt"] = datetime.now(timezone.utc).replace(microsecond=0).isoformat()
-            cache.parent.mkdir(parents=True, exist_ok=True)
-            cache.write_text(json.dumps(js), encoding="utf-8")
             df, sm = _parse_forecast(js)
+            if not s.preview_read_only:
+                try:
+                    cache.parent.mkdir(parents=True, exist_ok=True)
+                    cache.write_text(json.dumps(js), encoding="utf-8")
+                except OSError:
+                    pass  # Cache failure cannot invalidate a usable forecast.
             return Forecast(df, sm, js["_retrievedAt"], "live", False)
         except Exception:
             pass
     # an expired cache is still the newest forecast for this exact point
-    if cache.exists():
+    if not s.preview_read_only and cache.exists():
         js = json.loads(cache.read_text(encoding="utf-8"))
         df, sm = _parse_forecast(js)
         return Forecast(df, sm, js.get("_retrievedAt"), "cache", False)

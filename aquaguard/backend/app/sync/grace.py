@@ -60,7 +60,13 @@ def _inside(x: float, y: float, polys) -> bool:
 
 def extract(nc_path: Path, outline_path: Path) -> dict:
     """Read the CSR file and return national + per-cell monthly series and verified metadata."""
-    import h5py
+    try:
+        import h5py
+    except ModuleNotFoundError as exc:
+        if exc.name != "h5py":
+            raise
+        raise RuntimeError("GRACE file ingestion requires backend/requirements-ingestion.txt; "
+                           "stored GRACE data remains readable without it.") from exc
 
     polys = load_outline(outline_path)
     with h5py.File(nc_path, "r") as f:

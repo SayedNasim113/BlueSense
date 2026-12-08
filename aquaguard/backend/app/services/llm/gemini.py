@@ -105,7 +105,7 @@ class GeminiProvider:
         err = err if isinstance(err, dict) else {}
         state = str(err.get("status") or "").replace(self._key, "[redacted]")[:80]
         message = str(err.get("message") or "").replace(self._key, "[redacted]")[:2000]
-        log.warning("gemini API error: HTTP %s %s %s", status, state, message)
+        log.warning("gemini API error: HTTP %s", status)
 
         def failure(code, detail, retry_delay=None):
             diagnostic = f"Gemini HTTP {status}{' ' + state if state else ''}"

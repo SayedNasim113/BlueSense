@@ -9,6 +9,7 @@ import logging
 from types import SimpleNamespace
 
 import pytest
+from pydantic import SecretStr
 
 from app.db import connection
 from app.routers import copilot as copilot_router
@@ -107,6 +108,22 @@ def test_unsupported_provider_is_not_configured(monkeypatch):
     assert copilot.config().status == "not_configured" and "use 'gemini' or 'anthropic'" in copilot.config().reason
 
 
+def test_optional_anthropic_sdk_missing_reports_configuration_error(monkeypatch):
+    settings = get_settings().model_copy(update={"llm_provider": "anthropic", "llm_api_key": SecretStr("test-key")})
+    monkeypatch.setattr(copilot, "get_settings", lambda: settings)
+    monkeypatch.setattr(copilot.importlib.util, "find_spec", lambda name: None)
+    cfg = copilot.config()
+    assert cfg.status == "not_configured"
+    assert "requirements-anthropic.txt" in cfg.reason
+
+
+def test_gemini_configuration_does_not_require_optional_sdks(monkeypatch):
+    settings = get_settings().model_copy(update={"llm_provider": "gemini", "gemini_api_key": SecretStr("test-key")})
+    monkeypatch.setattr(copilot, "get_settings", lambda: settings)
+    monkeypatch.setattr(copilot.importlib.util, "find_spec", lambda name: pytest.fail("Gemini must not check optional SDKs"))
+    assert copilot.config().status == "ready"
+
+
 # ---------------------------------------------------------------- tools are read-only and validated
 
 def test_tool_registry_is_read_only_and_strictly_described():
@@ -190,9 +207,10 @@ def test_stream_runs_tools_and_streams_the_answer(client, ready, caplog):
     tr = fake.calls[1]["messages"][-1]["content"][0]
     assert tr["type"] == "tool_result" and tr["tool_use_id"] == "t1" and not tr["is_error"]
     assert "model_current" in tr["content"]
-    # tool call logged; the question text is never logged
+    # Log the tool outcome without the model-supplied arguments or question.
     logs = caplog.text
-    assert "copilot tool get_current_weather input=" in logs and "UNIQUE-QUESTION-TEXT" not in logs
+    assert "copilot tool get_current_weather ok=True" in logs
+    assert "input=" not in logs and "UNIQUE-QUESTION-TEXT" not in logs
 
 
 def test_unknown_tool_from_the_model_is_refused_and_the_answer_continues(client, ready):

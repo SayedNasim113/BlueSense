@@ -1,0 +1,3 @@
+# Optional GRACE NetCDF/HDF5 refresh. Reading stored GRACE records only needs the core API requirements.
+-r requirements.txt
+h5py==3.16.0

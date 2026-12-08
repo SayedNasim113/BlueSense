@@ -20,6 +20,7 @@
 from __future__ import annotations
 
 import hashlib
+import importlib.util
 import json
 import logging
 import re
@@ -138,6 +139,10 @@ def config() -> CopilotConfig:
     if not key or not key.get_secret_value().strip():
         return CopilotConfig("not_configured", provider, model,
                              f"No LLM API key is configured on the server ({env}).", **common)
+    if provider == "anthropic" and importlib.util.find_spec("anthropic") is None:
+        return CopilotConfig("not_configured", provider, model,
+                             "The optional Anthropic SDK is not installed. Install backend/requirements-anthropic.txt "
+                             "or configure Gemini instead.", **common)
     return CopilotConfig("ready", provider, model, None, **common)
 
 
@@ -442,14 +447,14 @@ def run_tool(conn, name: str, raw_input: Any, client: str = "-") -> tuple[str, b
     tool = TOOL_BY_NAME.get(name)
     summary: dict = {"name": name, "module": tool.module if tool else None}
     if tool is None:
-        log.warning("copilot tool rejected: unknown tool %r client=%s", name, client)
+        log.warning("copilot tool rejected: unknown tool client=%s", client)
         return json.dumps({"error": f"Unknown tool '{name}'. Only the listed read-only tools exist."}), True, {
             **summary, "status": "error"}
     try:
         args = tool.args.model_validate(raw_input if isinstance(raw_input, dict) else {})
     except ValidationError as e:
         problems = "; ".join(f"{'.'.join(str(p) for p in err['loc']) or 'input'}: {err['msg']}" for err in e.errors())
-        log.info("copilot tool %s invalid input (%s) client=%s", name, problems, client)
+        log.info("copilot tool %s invalid input client=%s", name, client)
         return json.dumps({"INVALID_INPUT": problems}), True, {**summary, "status": "error"}
     summary["input"] = args.model_dump(exclude_none=True)
     try:
@@ -468,7 +473,7 @@ def run_tool(conn, name: str, raw_input: Any, client: str = "-") -> tuple[str, b
         log.error("copilot tool %s failed with %s client=%s", name, type(e).__name__, client)
         text, ok, err = json.dumps({"error": "The data service failed for this request."}), False, True
     ms = (time.perf_counter() - t0) * 1000
-    log.info("copilot tool %s input=%s ok=%s ms=%.0f client=%s", name, json.dumps(summary["input"]), ok, ms, client)
+    log.info("copilot tool %s ok=%s ms=%.0f client=%s", name, ok, ms, client)
     meta = {}
     if ok and isinstance(data, dict):
         meta = data.get("meta") or next((v["meta"] for v in data.values() if isinstance(v, dict) and "meta" in v), {})

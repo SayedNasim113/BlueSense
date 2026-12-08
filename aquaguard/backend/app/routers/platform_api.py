@@ -66,7 +66,7 @@ def _conn(read_only: bool = True):
     s = get_settings()
     if not s.db_path.exists():
         raise ApiError(503, "unavailable", "The database is not available.")
-    return connection.connect(s.db_path, read_only=read_only)
+    return connection.connect(s.db_path, read_only=read_only, create=False)
 
 
 def db_read() -> Iterator:
@@ -81,6 +81,8 @@ def db_read() -> Iterator:
 
 @router.post("/alerts/{alert_id}/read", response_model=Envelope[ReadResult])
 def mark_read(alert_id: int, req: ReadRequest) -> Envelope[ReadResult]:
+    if get_settings().preview_read_only:
+        raise ApiError(503, "preview_read_only", "Alert acknowledgement is disabled in this preview.")
     conn = _conn(False)
     try:
         if conn.execute("SELECT 1 FROM alerts WHERE id = ?", (alert_id,)).fetchone() is None:
@@ -207,6 +209,8 @@ def _jobs_due() -> list[str]:
 @router.post("/refresh", response_model=Envelope[RefreshResult])
 def refresh() -> Envelope[RefreshResult]:
     s = get_settings()
+    if s.preview_read_only:
+        raise ApiError(503, "preview_read_only", "Manual refresh is disabled in this preview.")
     sources = [jobs.JOBS[n].source_id for n in REFRESH_JOBS]
     if s.offline:
         raise ApiError(503, "offline", "External data access is disabled on this server.")

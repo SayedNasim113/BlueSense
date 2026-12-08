@@ -6,18 +6,31 @@ single point of use. Every variable is documented in ``aquaguard/.env.example``.
 from __future__ import annotations
 
 import os
+import re
 from functools import lru_cache
+from ipaddress import ip_network
+from math import isfinite
 from pathlib import Path
+from urllib.parse import urlsplit
 
 from dotenv import load_dotenv
-from pydantic import BaseModel, Field, SecretStr
+from pydantic import BaseModel, ConfigDict, Field, SecretStr
 
 ROOT = Path(__file__).resolve().parents[2]  # aquaguard/
-# Resolve from this module so Uvicorn works from any working directory. Deployment environment values win.
-load_dotenv(ROOT / "backend" / ".env", override=False, encoding="utf-8-sig")
+
+
+def _on_render() -> bool:
+    return os.getenv("RENDER", "").lower() == "true"
+
+
+# Resolve from this module so local Uvicorn works from any working directory.
+if not _on_render() and os.getenv("AQUAGUARD_ENV", "").strip().lower() != "production":
+    load_dotenv(ROOT / "backend" / ".env", override=False, encoding="utf-8-sig")
 
 
 class Settings(BaseModel):
+    model_config = ConfigDict(hide_input_in_errors=True)
+
     # paths
     root: Path = ROOT
     data_dir: Path = ROOT / "data"
@@ -31,6 +44,7 @@ class Settings(BaseModel):
     offline: bool = False          # block all outbound HTTP (tests / demo resilience)
 
     # database
+    preview_read_only: bool = False
     migrate_on_startup: bool = True
     bootstrap_on_startup: bool = True   # build the DB from data/processed when it is missing (original dates kept)
 
@@ -89,7 +103,12 @@ def _bool(name: str, default: bool = False) -> bool:
     raw = os.getenv(name)
     if raw is None or raw.strip() == "":
         return default
-    return raw.strip().lower() in ("1", "true", "yes", "on")
+    value = raw.strip().lower()
+    if value in ("1", "true", "yes", "on"):
+        return True
+    if value in ("0", "false", "no", "off"):
+        return False
+    raise ValueError(f"{name} must be a boolean")
 
 
 def _secret(*names: str) -> SecretStr | None:
@@ -105,17 +124,80 @@ def _num(name: str, default: float, cast=float):
     if raw is None or raw.strip() == "":
         return default
     try:
-        return cast(raw)
-    except ValueError as exc:
-        raise ValueError(f"environment variable {name} must be a number") from exc
+        value = cast(raw)
+        if isinstance(value, float) and not isfinite(value):
+            raise ValueError
+        return value
+    except ValueError:
+        raise ValueError(f"{name} must be a finite number") from None
+
+
+def _production_origin(origin: str) -> str:
+    try:
+        url = urlsplit(origin)
+        host = url.hostname or ""
+        port = url.port
+        if (
+            not re.fullmatch(r"https://[a-z0-9.-]+(?::[0-9]+)?/?", origin, re.IGNORECASE | re.ASCII)
+            or not re.fullmatch(r"(?:[a-z0-9](?:[a-z0-9-]{0,61}[a-z0-9])?\.)+[a-z](?:[a-z0-9-]{0,61}[a-z0-9])?", host)
+            or host.endswith((".localhost", ".local", ".internal"))
+            or port == 0
+        ):
+            raise ValueError
+    except ValueError:
+        raise ValueError("CORS_ORIGINS must contain exact HTTPS origins without credentials or paths") from None
+    return f"https://{host}" if port in (None, 443) else f"https://{host}:{port}"
+
+
+def _absolute_path(name: str) -> Path:
+    value = Path(os.getenv(name, "").strip())
+    if not value.is_absolute():
+        raise ValueError(f"{name} must be explicitly set to an absolute path in production")
+    return value
+
+
+def _validate_production(origins: list[str]) -> tuple[list[str], Path, Path]:
+    if not origins:
+        raise ValueError("CORS_ORIGINS is required in production")
+    approved = list(dict.fromkeys(_production_origin(origin) for origin in origins))
+    db = _absolute_path("AQUAGUARD_DB_PATH")
+    backup = _absolute_path("AQUAGUARD_BACKUP_DIR")
+    if backup.resolve().is_relative_to(db.resolve()):
+        raise ValueError("AQUAGUARD_BACKUP_DIR must be separate from the SQLite file")
+    if _num("SYNC_INTERVAL_OVERRIDE_S", None, int) is not None:
+        raise ValueError("SYNC_INTERVAL_OVERRIDE_S is for local verification only")
+    port = _num("PORT", None, int)
+    if port is not None and not 1 <= port <= 65535:
+        raise ValueError("PORT must be between 1 and 65535")
+    for peer in os.getenv("FORWARDED_ALLOW_IPS", "").split(","):
+        if not peer.strip():
+            continue
+        try:
+            if ip_network(peer.strip(), strict=True).prefixlen == 0:
+                raise ValueError
+        except ValueError:
+            raise ValueError("FORWARDED_ALLOW_IPS must list verified IP addresses or CIDRs") from None
+    return approved, db, backup
 
 
 @lru_cache
 def get_settings() -> Settings:
-    origins = [o.strip() for o in os.getenv("CORS_ORIGINS", "http://localhost:3000").split(",") if o.strip()]
+    mode = os.getenv("AQUAGUARD_ENV", "development").strip().lower()
+    if mode not in ("development", "production"):
+        raise ValueError("AQUAGUARD_ENV must be development or production")
+    production = mode == "production" or _on_render()
+    default_origin = "" if production else "http://localhost:3000"
+    origins = [o.strip() for o in os.getenv("CORS_ORIGINS", default_origin).split(",") if o.strip()]
+    db = Path(os.getenv("AQUAGUARD_DB_PATH", "").strip() or ROOT / "data" / "aquaguard.db")
+    backup = Path(os.getenv("AQUAGUARD_BACKUP_DIR", "").strip() or ROOT / "data" / "backups")
+    if production:
+        origins, db, backup = _validate_production(origins)
     s = Settings(
         cors_origins=origins,
+        db_path=db,
+        backup_dir=backup,
         offline=_bool("AQUAGUARD_OFFLINE"),
+        preview_read_only=_bool("BLUESENSE_PREVIEW_READ_ONLY"),
         migrate_on_startup=_bool("AQUAGUARD_MIGRATE_ON_STARTUP", True),
         bootstrap_on_startup=_bool("AQUAGUARD_BOOTSTRAP_ON_STARTUP", True),
         openmeteo_api_key=_secret("OPENMETEO_API_KEY"),
@@ -137,7 +219,7 @@ def get_settings() -> Settings:
         admin_token=_secret("ADMIN_TOKEN"),
         llm_api_key=_secret("ANTHROPIC_API_KEY", "LLM_API_KEY"),
         gemini_api_key=_secret("GEMINI_API_KEY"),
-        llm_model=os.getenv("LLM_MODEL") or None,
+        llm_model=os.getenv("LLM_MODEL", "").strip() or None,
         llm_provider=(os.getenv("LLM_PROVIDER") or "gemini").strip().lower(),
         gemini_thinking_level=(os.getenv("GEMINI_THINKING_LEVEL") or "low").strip().lower(),
         llm_call_timeout_s=_num("LLM_CALL_TIMEOUT_S", 60.0),
@@ -157,8 +239,4 @@ def get_settings() -> Settings:
                       ("AQUASTAT_API_URL", "aquastat_api_url"), ("GRACE_CSR_URL", "grace_csr_url")):
         if os.getenv(env):
             setattr(s, attr, os.environ[env])
-    if os.getenv("AQUAGUARD_DB_PATH"):
-        s.db_path = Path(os.environ["AQUAGUARD_DB_PATH"])
-    if os.getenv("AQUAGUARD_BACKUP_DIR"):
-        s.backup_dir = Path(os.environ["AQUAGUARD_BACKUP_DIR"])
     return s

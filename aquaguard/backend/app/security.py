@@ -21,6 +21,7 @@ import logging
 
 from fastapi import Header, HTTPException, Request
 
+from .errors import ApiError
 from .settings import get_settings
 
 log = logging.getLogger("aquaguard.security")
@@ -31,7 +32,10 @@ def _client(request: Request) -> str:
 
 
 def require_admin(request: Request, authorization: str | None = Header(default=None)) -> None:
-    configured = get_settings().admin_token
+    settings = get_settings()
+    if settings.preview_read_only:
+        raise ApiError(503, "preview_read_only", "Administrative sync is disabled in this preview.")
+    configured = settings.admin_token
     expected = configured.get_secret_value() if configured else ""
     if not expected:
         log.warning("admin endpoint %s called but ADMIN_TOKEN is not configured", request.url.path)

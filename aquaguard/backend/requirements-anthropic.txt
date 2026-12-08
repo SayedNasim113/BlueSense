@@ -1,0 +1,3 @@
+# Optional provider; Gemini deployments do not need the Anthropic SDK or its dependencies.
+-r requirements.txt
+anthropic==2.8.0

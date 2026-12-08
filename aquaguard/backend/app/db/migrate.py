@@ -26,11 +26,14 @@ import re
 import sqlite3
 import sys
 import time
+from contextlib import closing
 from dataclasses import dataclass, field
 from datetime import datetime, timezone
 from pathlib import Path
 
 from . import connection
+from .snapshots import backup_database
+from .snapshots import table_counts as table_counts
 
 MIGRATIONS_DIR = Path(__file__).resolve().parent / "migrations"
 FILENAME_RE = re.compile(r"^(\d{4})_([a-z0-9_]+)\.sql$")
@@ -128,50 +131,19 @@ def check_forbidden(migration: Migration) -> None:
                 raise MigrationIntegrityError(f"{migration.path.name}: {message}: {code.strip()[:100]!r}")
 
 
-# ---------------------------------------------------------------- backup
-
-def table_counts(conn: sqlite3.Connection) -> dict[str, int]:
-    names = [r[0] for r in conn.execute(
-        "SELECT name FROM sqlite_master WHERE type = 'table' AND name NOT LIKE 'sqlite_%' ORDER BY name")]
-    return {n: conn.execute(f'SELECT COUNT(*) FROM "{n}"').fetchone()[0] for n in names}
-
-
-def backup_database(db_path: Path, backup_dir: Path, label: str = "pre-migration") -> Path:
-    """Online backup + verification. Raises if the copy is not identical in tables and row counts."""
-    backup_dir.mkdir(parents=True, exist_ok=True)
-    stamp = datetime.now(timezone.utc).strftime("%Y%m%dT%H%M%S%fZ")
-    dest = backup_dir / f"{db_path.stem}-{label}-{stamp}.db"
-    src = connection.connect(db_path, read_only=True)
-    dst = sqlite3.connect(str(dest))
-    try:
-        src.backup(dst)
-    finally:
-        dst.close()
-    check = sqlite3.connect(str(dest))
-    try:
-        integrity = check.execute("PRAGMA integrity_check").fetchone()[0]
-        same = table_counts(check) == table_counts(src)
-    finally:
-        check.close()
-        src.close()
-    if integrity != "ok" or not same:
-        raise MigrationError(f"backup verification failed for {dest} (integrity={integrity}, counts_equal={same})")
-    return dest
-
-
 # ---------------------------------------------------------------- runner
 
 def _history(conn: sqlite3.Connection) -> dict[str, str]:
+    if conn.execute("SELECT 1 FROM sqlite_master WHERE type = 'table' AND name = 'schema_migrations'").fetchone() is None:
+        return {}
     return {v: c for v, c in conn.execute("SELECT version, checksum FROM schema_migrations")}
 
 
 def status(db_path: Path, migrations_dir: Path = MIGRATIONS_DIR) -> list[tuple[str, str, str]]:
-    conn = connection.connect(db_path)
-    try:
-        conn.execute(HISTORY_DDL)
-        done = _history(conn)
-    finally:
-        conn.close()
+    done = {}
+    if db_path.exists():
+        with closing(connection.connect(db_path, read_only=True)) as conn:
+            done = _history(conn)
     return [(m.version, m.name, "applied" if m.version in done else "pending") for m in discover(migrations_dir)]
 
 
@@ -187,15 +159,17 @@ def migrate(db_path: str | Path, migrations_dir: Path = MIGRATIONS_DIR, *, backu
     # 1. Read the current state without changing anything.
     conn = connection.connect(db_path)
     try:
-        has_history = conn.execute(
-            "SELECT 1 FROM sqlite_master WHERE type = 'table' AND name = 'schema_migrations'").fetchone() is not None
-        done = _history(conn) if has_history else {}
-        has_user_tables = any(n != "schema_migrations" for n in table_counts(conn))
+        done = _history(conn)
+        has_user_tables = conn.execute(
+            "SELECT 1 FROM sqlite_master WHERE type = 'table' AND name NOT GLOB 'sqlite_*' "
+            "AND name != 'schema_migrations' LIMIT 1").fetchone() is not None
     finally:
         conn.close()
     known = {m.version: m for m in migrations}
+    if set(done) != {m.version for m in migrations[:len(done)]}:
+        raise MigrationIntegrityError("Database migration history contains unknown versions or is out of order.")
     for version, checksum in done.items():
-        if version in known and known[version].checksum != checksum:
+        if known[version].checksum != checksum:
             raise MigrationIntegrityError(
                 f"applied migration {version} was modified after it ran (checksum mismatch); "
                 "add a new migration instead of editing an applied one")
@@ -218,7 +192,10 @@ def migrate(db_path: str | Path, migrations_dir: Path = MIGRATIONS_DIR, *, backu
             started = time.perf_counter()
             conn.execute("BEGIN IMMEDIATE")
             try:
-                if conn.execute("SELECT 1 FROM schema_migrations WHERE version = ?", (m.version,)).fetchone():
+                applied = conn.execute("SELECT checksum FROM schema_migrations WHERE version = ?", (m.version,)).fetchone()
+                if applied:
+                    if applied[0] != m.checksum:
+                        raise MigrationIntegrityError(f"Migration {m.version} checksum changed during startup.")
                     conn.execute("ROLLBACK")  # applied meanwhile by another process
                     report.skipped.append(m.version)
                     continue
@@ -236,7 +213,7 @@ def migrate(db_path: str | Path, migrations_dir: Path = MIGRATIONS_DIR, *, backu
             except Exception as exc:
                 if conn.in_transaction:
                     conn.execute("ROLLBACK")
-                if isinstance(exc, MigrationError):
+                if isinstance(exc, (MigrationError, MigrationIntegrityError)):
                     raise
                 raise MigrationError(f"migration {m.path.name} failed and was rolled back: {exc}") from exc
         return report

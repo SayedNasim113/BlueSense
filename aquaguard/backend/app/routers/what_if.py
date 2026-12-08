@@ -2,11 +2,14 @@
 from __future__ import annotations
 
 import json
+import logging
 import sqlite3
+from contextlib import closing
 from datetime import datetime, timezone
 
 from fastapi import APIRouter
 
+from ..db import connection
 from ..schemas.common import ScenarioParams
 from ..schemas.modules import Compare, ScenarioRequest, ScenarioResponse
 from ..services import regional
@@ -16,6 +19,7 @@ from .command_center import monthly_points, risk_class
 from .deps import context, region_or_404
 
 router = APIRouter(tags=["What-if Scenario Simulator"])
+log = logging.getLogger("aquaguard.scenarios")
 
 
 def _cmp(key: str, label: str, b: float, s: float, unit: str, smp: bool, digits: int = 1) -> Compare:
@@ -26,16 +30,14 @@ def _cmp(key: str, label: str, b: float, s: float, unit: str, smp: bool, digits:
 def _log(region: str, p: ScenarioParams, summary: str) -> None:
     """Persist scenario runs (scenarios table). Failures never break the response."""
     s = get_settings()
-    if not s.db_path.exists():
+    if s.preview_read_only or not s.db_path.exists():
         return
     try:
-        con = sqlite3.connect(s.db_path)
-        con.execute("INSERT INTO scenarios (created_at, region, params_json, summary_json) VALUES (?,?,?,?)",
-                    (datetime.now(timezone.utc).isoformat(), region, json.dumps(p.model_dump()), json.dumps(summary)))
-        con.commit()
-        con.close()
-    except sqlite3.Error:
-        pass
+        with closing(connection.connect(s.db_path, create=False)) as conn:
+            conn.execute("INSERT INTO scenarios (created_at, region, params_json, summary_json) VALUES (?,?,?,?)",
+                         (datetime.now(timezone.utc).isoformat(), region, json.dumps(p.model_dump()), json.dumps(summary)))
+    except sqlite3.Error as exc:
+        log.warning("Could not record a scenario (%s)", type(exc).__name__)
 
 
 def _summary(name: str, p: ScenarioParams, base: dict, sim: dict, rb: dict, rs: dict) -> str:

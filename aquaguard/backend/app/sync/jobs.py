@@ -115,7 +115,7 @@ def run_job(name: str, *, settings=None, client: HttpClient | None = None, force
         return JobResult(name, "skipped", reason="AQUAGUARD_OFFLINE is set")
     owner = owner or new_owner()
     lock = f"job:{name}"
-    conn = connection.connect(settings.db_path)
+    conn = connection.connect(settings.db_path, create=False)
     try:
         if not acquire_lock(conn, lock, owner, job.lease_s, now=now):
             return JobResult(name, "locked", reason="another worker holds the lease")
